@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" fill="#ffffff" />
+  <rect x="44" y="44" width="424" height="424" stroke="#e8e8e8" stroke-width="6" />
+  <!-- Cobalt editorial accent dot -->
+  <circle cx="408" cy="104" r="14" fill="#0047ab" />
+  <!-- Minimalist architectural open-book & bookmark emblem -->
+  <g stroke="#1a1a1a" stroke-width="14" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- Left page -->
+    <path d="M256 172 H132 V352 H256" />
+    <!-- Right page -->
+    <path d="M256 172 H380 V352 H256" />
+    <!-- Spine -->
+    <line x1="256" y1="172" x2="256" y2="352" />
+    <!-- Minimal editorial text lines on left page -->
+    <line x1="162" y1="216" x2="226" y2="216" stroke-width="10" />
+    <line x1="162" y1="248" x2="226" y2="248" stroke-width="10" />
+    <line x1="162" y1="280" x2="206" y2="280" stroke-width="10" />
+  </g>
+  <!-- Cobalt bookmark ribbon descending on right page -->
+  <path d="M306 172 V290 L328 270 L350 290 V172" fill="#0047ab" />
+</svg>

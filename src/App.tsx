@@ -1,0 +1,538 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Cloud,
+  CloudOff,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+  Star,
+  X,
+} from 'lucide-react';
+import {
+  FORMAT_LABELS,
+  type BookEntry,
+  type BookFormat,
+  type BookStatus,
+} from './types/book';
+import { SAMPLE_BOOKS } from './data/sampleBooks';
+import {
+  deleteCachedBook,
+  getCachedBooks,
+  saveCachedBooks,
+  upsertCachedBook,
+} from './lib/idb';
+import {
+  deleteBookEntry,
+  fetchBookEntries,
+  getCloudSession,
+  isCloudConfigured,
+  onCloudAuthChange,
+  upsertBookEntry,
+} from './lib/supabase';
+import { BookCard } from './components/BookCard';
+import { BookIndexTable } from './components/BookIndexTable';
+import { BookDetailModal } from './components/BookDetailModal';
+import { BookFormModal } from './components/BookFormModal';
+import { AuthModal } from './components/AuthModal';
+import './styles/books.scss';
+
+export interface BooksAppProps {
+  embedded?: boolean;
+}
+
+type StatusFilter = 'all' | BookStatus;
+type FormatFilter = 'all' | BookFormat;
+type ViewMode = 'grid' | 'index';
+
+const STATUS_TABS: { key: StatusFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'reading', label: 'Reading' },
+  { key: 'want', label: 'Want to Read' },
+  { key: 'read', label: 'Read' },
+];
+
+const FORMAT_OPTIONS: { key: FormatFilter; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'print', label: FORMAT_LABELS.print },
+  { key: 'ebook', label: FORMAT_LABELS.ebook },
+  { key: 'audio', label: FORMAT_LABELS.audio },
+];
+
+export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
+  const [books, setBooks] = useState<BookEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  // Filters & view state
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [formatFilter, setFormatFilter] = useState<FormatFilter>('all');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [yearFilter, setYearFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+
+  // Modals
+  const [viewingBook, setViewingBook] = useState<BookEntry | null>(null);
+  const [editingBook, setEditingBook] = useState<BookEntry | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+
+  const isAuthenticated = !!userEmail;
+
+  const hydrateFromCloud = useCallback(async () => {
+    const session = await getCloudSession();
+    const authed = !!session?.user;
+    setUserEmail(session?.user?.email ?? null);
+
+    if (authed) {
+      const cached = await getCachedBooks();
+      if (cached.length > 0) {
+        setBooks(cached);
+        setLoading(false);
+      }
+
+      const remote = await fetchBookEntries();
+      if (remote !== null) {
+        setBooks(remote);
+        await saveCachedBooks(remote);
+      } else if (cached.length === 0) {
+        setBooks([]);
+      }
+      setLoading(false);
+    } else {
+      // Unauthenticated: show tasteful starter sample entries
+      setBooks(SAMPLE_BOOKS);
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void hydrateFromCloud();
+
+    if (!isCloudConfigured()) return;
+    const unsubscribe = onCloudAuthChange((session) => {
+      setUserEmail(session?.user?.email ?? null);
+      void hydrateFromCloud();
+    });
+    return unsubscribe;
+  }, [hydrateFromCloud]);
+
+  // Lock body scroll when any modal is open
+  useEffect(() => {
+    const anyModalOpen = !!viewingBook || isFormOpen || isAuthOpen;
+    if (!anyModalOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [viewingBook, isFormOpen, isAuthOpen]);
+
+  // Reading years auto-populated from date_finished
+  const readingYears = useMemo(() => {
+    const set = new Set<string>();
+    for (const b of books) {
+      if (b.date_finished && /^\d{4}/.test(b.date_finished)) {
+        set.add(b.date_finished.slice(0, 4));
+      }
+    }
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [books]);
+
+  // Reset year filter if selected year no longer exists
+  useEffect(() => {
+    if (yearFilter !== 'all' && !readingYears.includes(yearFilter)) {
+      setYearFilter('all');
+    }
+  }, [readingYears, yearFilter]);
+
+  const statusCounts = useMemo(() => {
+    const counts: Record<StatusFilter, number> = {
+      all: books.length,
+      reading: 0,
+      want: 0,
+      read: 0,
+    };
+    for (const b of books) {
+      counts[b.status] += 1;
+    }
+    return counts;
+  }, [books]);
+
+  const filteredBooks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    return books
+      .filter((book) => {
+        if (statusFilter !== 'all' && book.status !== statusFilter) return false;
+        if (formatFilter !== 'all' && book.format !== formatFilter) return false;
+        if (favoritesOnly && !book.favorite) return false;
+        if (yearFilter !== 'all') {
+          if (!book.date_finished || !book.date_finished.startsWith(yearFilter)) {
+            return false;
+          }
+        }
+        if (q) {
+          const haystack = [book.title, book.author, book.notes, book.quotes]
+            .join(' ')
+            .toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        // Currently reading floats to top in "All" view, then by date_finished / updated_at desc
+        if (statusFilter === 'all') {
+          if (a.status === 'reading' && b.status !== 'reading') return -1;
+          if (b.status === 'reading' && a.status !== 'reading') return 1;
+        }
+        const dateA = a.date_finished || a.updated_at || '';
+        const dateB = b.date_finished || b.updated_at || '';
+        return dateB.localeCompare(dateA);
+      });
+  }, [books, statusFilter, formatFilter, favoritesOnly, yearFilter, searchQuery]);
+
+  async function handleSaveBook(entry: BookEntry) {
+    setSyncError(null);
+    setBooks((prev) => {
+      const exists = prev.some((b) => b.id === entry.id);
+      return exists ? prev.map((b) => (b.id === entry.id ? entry : b)) : [entry, ...prev];
+    });
+
+    if (viewingBook?.id === entry.id) {
+      setViewingBook(entry);
+    }
+    setIsFormOpen(false);
+    setEditingBook(null);
+
+    if (isAuthenticated) {
+      await upsertCachedBook(entry);
+      const { error } = await upsertBookEntry(entry);
+      if (error) setSyncError(`Sync warning: ${error}`);
+    }
+  }
+
+  async function handleQuickUpdate(entry: BookEntry) {
+    setSyncError(null);
+    setBooks((prev) => prev.map((b) => (b.id === entry.id ? entry : b)));
+    if (viewingBook?.id === entry.id) {
+      setViewingBook(entry);
+    }
+    if (isAuthenticated) {
+      await upsertCachedBook(entry);
+      const { error } = await upsertBookEntry(entry);
+      if (error) setSyncError(`Sync warning: ${error}`);
+    }
+  }
+
+  function handleToggleFavorite(book: BookEntry, e: React.MouseEvent) {
+    e.stopPropagation();
+    const updated: BookEntry = {
+      ...book,
+      favorite: !book.favorite,
+      updated_at: new Date().toISOString(),
+    };
+    void handleQuickUpdate(updated);
+  }
+
+  async function handleDeleteBook(id: string) {
+    setSyncError(null);
+    setBooks((prev) => prev.filter((b) => b.id !== id));
+    if (viewingBook?.id === id) {
+      setViewingBook(null);
+    }
+    if (isAuthenticated) {
+      await deleteCachedBook(id);
+      const { error } = await deleteBookEntry(id);
+      if (error) setSyncError(`Delete warning: ${error}`);
+    }
+  }
+
+  function openNewBookModal() {
+    setEditingBook(null);
+    setIsFormOpen(true);
+  }
+
+  function openEditBookModal(book: BookEntry) {
+    setViewingBook(null);
+    setEditingBook(book);
+    setIsFormOpen(true);
+  }
+
+  function clearAllFilters() {
+    setStatusFilter('all');
+    setFormatFilter('all');
+    setFavoritesOnly(false);
+    setYearFilter('all');
+    setSearchQuery('');
+  }
+
+  const hasActiveFilters =
+    statusFilter !== 'all' ||
+    formatFilter !== 'all' ||
+    favoritesOnly ||
+    yearFilter !== 'all' ||
+    searchQuery.trim().length > 0;
+
+  return (
+    <div className={`books-app${embedded ? ' books-app--embedded' : ''}`}>
+      {/* Top Bar */}
+      <header className="bks-topbar">
+        <div className="bks-topbar-inner">
+          <div className="bks-brand">
+            <span className="bks-brand-dot" aria-hidden="true" />
+            <h1 className="bks-brand-title">ARCHIVAL // BOOKS</h1>
+            <span className="bks-brand-vol">VOL. 07</span>
+          </div>
+
+          <div className="bks-topbar-actions">
+            {!embedded && (
+              <button
+                type="button"
+                className={`bks-sync-btn${isAuthenticated ? ' bks-sync-btn--connected' : ''}`}
+                onClick={() => setIsAuthOpen(true)}
+                title={isAuthenticated ? `Synced as ${userEmail}` : 'Sign in to sync archive'}
+              >
+                {isAuthenticated ? (
+                  <Cloud size={14} strokeWidth={1.75} />
+                ) : (
+                  <CloudOff size={14} strokeWidth={1.75} />
+                )}
+                <span className="bks-sync-label">
+                  {isAuthenticated ? 'Synced' : 'Sign In'}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="bks-btn bks-btn--primary"
+              onClick={openNewBookModal}
+            >
+              <Plus size={15} strokeWidth={2} />
+              <span>Log Book</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="bks-main">
+        {/* Status Tabs + View Toggle */}
+        <section className="bks-controls" aria-label="Library filters">
+          <div className="bks-controls-row bks-controls-row--tabs">
+            <nav className="bks-tabs" aria-label="Reading status">
+              {STATUS_TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className={`bks-tab${statusFilter === tab.key ? ' bks-tab--active' : ''}`}
+                  onClick={() => setStatusFilter(tab.key)}
+                >
+                  <span>{tab.label}</span>
+                  <span className="bks-tab-count">{statusCounts[tab.key]}</span>
+                </button>
+              ))}
+            </nav>
+
+            <div className="bks-view-toggle" role="group" aria-label="View mode">
+              <button
+                type="button"
+                className={`bks-view-btn${viewMode === 'grid' ? ' bks-view-btn--active' : ''}`}
+                onClick={() => setViewMode('grid')}
+                aria-label="Cover Grid"
+                title="Cover Grid"
+              >
+                <LayoutGrid size={15} strokeWidth={1.75} />
+                <span className="bks-view-label">Grid</span>
+              </button>
+              <button
+                type="button"
+                className={`bks-view-btn${viewMode === 'index' ? ' bks-view-btn--active' : ''}`}
+                onClick={() => setViewMode('index')}
+                aria-label="Compact Index"
+                title="Compact Index"
+              >
+                <List size={15} strokeWidth={1.75} />
+                <span className="bks-view-label">Index</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Search, Format Filter, Favorites, Year Filter */}
+          <div className="bks-controls-row bks-controls-row--filters">
+            <div className="bks-search-wrap">
+              <Search size={14} className="bks-search-icon" />
+              <input
+                type="text"
+                className="bks-search-input"
+                placeholder="Search title, author, notes, quotes…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search books"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="bks-search-clear"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            <div className="bks-filter-group">
+              <div className="bks-format-pills" role="group" aria-label="Format filter">
+                {FORMAT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className={`bks-pill${formatFilter === opt.key ? ' bks-pill--active' : ''}`}
+                    onClick={() => setFormatFilter(opt.key)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                className={`bks-pill bks-pill--fav${favoritesOnly ? ' bks-pill--active' : ''}`}
+                onClick={() => setFavoritesOnly((prev) => !prev)}
+                aria-pressed={favoritesOnly}
+                title="Show favorites only"
+              >
+                <Star size={12} fill={favoritesOnly ? 'currentColor' : 'none'} strokeWidth={1.75} />
+                <span>Favorites</span>
+              </button>
+
+              {readingYears.length > 0 && (
+                <select
+                  className="bks-year-select"
+                  value={yearFilter}
+                  onChange={(e) => setYearFilter(e.target.value)}
+                  aria-label="Filter by reading year"
+                >
+                  <option value="all">All Years</option>
+                  {readingYears.map((yr) => (
+                    <option key={yr} value={yr}>
+                      {yr}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {!isAuthenticated && !loading && (
+          <div className="bks-notice-bar">
+            <span>Showing sample reading archive.</span>
+            {!embedded && (
+              <button
+                type="button"
+                className="bks-text-btn"
+                onClick={() => setIsAuthOpen(true)}
+              >
+                Sign in to sync your library
+              </button>
+            )}
+          </div>
+        )}
+
+        {syncError && <div className="bks-alert-error">{syncError}</div>}
+
+        {/* Library Content */}
+        {loading ? (
+          <div className="bks-empty">
+            <p className="bks-mono bks-muted">Loading library…</p>
+          </div>
+        ) : filteredBooks.length === 0 ? (
+          <div className="bks-empty">
+            <h2 className="bks-empty-title">No books match your filters</h2>
+            <p className="bks-empty-sub">
+              {hasActiveFilters
+                ? 'Try clearing a filter or broadening your search.'
+                : 'Log your first book to begin your reading archive.'}
+            </p>
+            <div className="bks-empty-actions">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="bks-btn bks-btn--outline"
+                  onClick={clearAllFilters}
+                >
+                  Clear Filters
+                </button>
+              )}
+              <button
+                type="button"
+                className="bks-btn bks-btn--primary"
+                onClick={openNewBookModal}
+              >
+                <Plus size={14} strokeWidth={2} />
+                <span>Log Book</span>
+              </button>
+            </div>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <section className="bks-grid" aria-label="Book covers">
+            {filteredBooks.map((book) => (
+              <BookCard
+                key={book.id}
+                book={book}
+                onSelect={setViewingBook}
+                onToggleFavorite={handleToggleFavorite}
+              />
+            ))}
+          </section>
+        ) : (
+          <section aria-label="Reading index">
+            <BookIndexTable
+              books={filteredBooks}
+              onSelect={setViewingBook}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          </section>
+        )}
+      </main>
+
+      {/* Modals */}
+      {viewingBook && (
+        <BookDetailModal
+          book={viewingBook}
+          onClose={() => setViewingBook(null)}
+          onEdit={openEditBookModal}
+          onDelete={(id) => void handleDeleteBook(id)}
+          onQuickUpdate={(updated) => void handleQuickUpdate(updated)}
+        />
+      )}
+
+      {isFormOpen && (
+        <BookFormModal
+          initialBook={editingBook}
+          isAuthenticated={isAuthenticated}
+          onClose={() => {
+            setIsFormOpen(false);
+            setEditingBook(null);
+          }}
+          onSave={(entry) => void handleSaveBook(entry)}
+        />
+      )}
+
+      {isAuthOpen && (
+        <AuthModal
+          userEmail={userEmail}
+          onClose={() => setIsAuthOpen(false)}
+          onAuthSuccess={() => void hydrateFromCloud()}
+        />
+      )}
+    </div>
+  );
+};
+
+export default App;
