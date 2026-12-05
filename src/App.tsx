@@ -81,19 +81,29 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
 
   const isAuthenticated = !!userEmail;
 
-  const hydrateFromCloud = useCallback(async () => {
-    const session = await getCloudSession();
-    const authed = !!session?.user;
+  const lastAuthUserIdRef = React.useRef<string | null | undefined>(undefined);
+  const hydrateSeqRef = React.useRef(0);
+
+  const hydrateFromCloud = useCallback(async (knownSession?: Awaited<ReturnType<typeof getCloudSession>>) => {
+    const seq = ++hydrateSeqRef.current;
+    const session = knownSession !== undefined ? knownSession : await getCloudSession();
+    if (seq !== hydrateSeqRef.current) return;
+
+    const userId = session?.user?.id ?? null;
+    lastAuthUserIdRef.current = userId;
+    const authed = !!userId;
     setUserEmail(session?.user?.email ?? null);
 
     if (authed) {
       const cached = await getCachedBooks();
+      if (seq !== hydrateSeqRef.current) return;
       if (cached.length > 0) {
         setBooks(cached);
         setLoading(false);
       }
 
       const remote = await fetchBookEntries();
+      if (seq !== hydrateSeqRef.current) return;
       if (remote !== null) {
         setBooks(remote);
         await saveCachedBooks(remote);
@@ -102,7 +112,6 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
       }
       setLoading(false);
     } else {
-      // Unauthenticated: show tasteful starter sample entries
       setBooks(SAMPLE_BOOKS);
       setLoading(false);
     }
@@ -113,8 +122,13 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
 
     if (!isCloudConfigured()) return;
     const unsubscribe = onCloudAuthChange((session) => {
+      const nextUserId = session?.user?.id ?? null;
       setUserEmail(session?.user?.email ?? null);
-      void hydrateFromCloud();
+      // Only re-hydrate if auth user actually changed (skip duplicate INITIAL_SESSION / TOKEN_REFRESHED)
+      if (lastAuthUserIdRef.current !== undefined && nextUserId === lastAuthUserIdRef.current) {
+        return;
+      }
+      void hydrateFromCloud(session);
     });
     return unsubscribe;
   }, [hydrateFromCloud]);
@@ -183,14 +197,16 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
         return true;
       })
       .sort((a, b) => {
-        // Currently reading floats to top in "All" view, then by date_finished / updated_at desc
+        // Stable editorial order in "All" view: Reading -> Read (newest finished first) -> Want to Read
         if (statusFilter === 'all') {
-          if (a.status === 'reading' && b.status !== 'reading') return -1;
-          if (b.status === 'reading' && a.status !== 'reading') return 1;
+          const rank = (s: BookStatus) => (s === 'reading' ? 0 : s === 'read' ? 1 : 2);
+          const rDiff = rank(a.status) - rank(b.status);
+          if (rDiff !== 0) return rDiff;
         }
-        const dateA = a.date_finished || a.updated_at || '';
-        const dateB = b.date_finished || b.updated_at || '';
-        return dateB.localeCompare(dateA);
+        const dateA = a.date_finished || '';
+        const dateB = b.date_finished || '';
+        if (dateA !== dateB) return dateB.localeCompare(dateA);
+        return a.title.localeCompare(b.title);
       });
   }, [books, statusFilter, formatFilter, favoritesOnly, yearFilter, searchQuery]);
 
