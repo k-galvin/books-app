@@ -283,8 +283,9 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
         <div className="bks-topbar-inner">
           <div className="bks-brand">
             <span className="bks-brand-dot" aria-hidden="true" />
-            <h1 className="bks-brand-title">ARCHIVAL // BOOKS</h1>
-            <span className="bks-brand-vol">VOL. 07</span>
+            <span className="bks-brand-name">ARCHIVAL</span>
+            <span className="bks-brand-sep" aria-hidden="true">//</span>
+            <span className="bks-brand-sub">BOOKS</span>
           </div>
 
           <div className="bks-topbar-actions">

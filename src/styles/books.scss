@@ -204,39 +204,41 @@
   .bks-brand {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 0.5rem;
     min-width: 0;
   }
 
   .bks-brand-dot {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
     background-color: t.$cobalt;
     flex-shrink: 0;
   }
 
-  .bks-brand-title {
-    margin: 0;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
+  .bks-brand-name {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: t.$ink;
+    color: t.$cobalt;
+    line-height: 1;
     white-space: nowrap;
   }
 
-  .bks-brand-vol {
+  .bks-brand-sep {
     font-family: t.$font-mono;
-    font-size: 11px;
-    color: t.$muted-light;
-    letter-spacing: 0.06em;
-    border-left: 1px solid t.$hairline-strong;
-    padding-left: 10px;
-    white-space: nowrap;
+    font-size: 10px;
+    color: rgba(0, 0, 0, 0.22);
+  }
 
-    @media (max-width: 520px) {
-      display: none;
-    }
+  .bks-brand-sub {
+    font-family: t.$font-mono;
+    font-size: 9px;
+    color: t.$muted-light;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .bks-topbar-actions {
