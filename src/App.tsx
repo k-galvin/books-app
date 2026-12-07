@@ -197,15 +197,15 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
         return true;
       })
       .sort((a, b) => {
-        // Stable editorial order in "All" view: Reading -> Read (newest finished first) -> Want to Read
+        // Currently reading first, then all others chronologically by release/publish year (newest first)
         if (statusFilter === 'all') {
-          const rank = (s: BookStatus) => (s === 'reading' ? 0 : s === 'read' ? 1 : 2);
-          const rDiff = rank(a.status) - rank(b.status);
-          if (rDiff !== 0) return rDiff;
+          const rankA = a.status === 'reading' ? 0 : 1;
+          const rankB = b.status === 'reading' ? 0 : 1;
+          if (rankA !== rankB) return rankA - rankB;
         }
-        const dateA = a.date_finished || '';
-        const dateB = b.date_finished || '';
-        if (dateA !== dateB) return dateB.localeCompare(dateA);
+        const yearA = a.publish_year ?? -Infinity;
+        const yearB = b.publish_year ?? -Infinity;
+        if (yearA !== yearB) return yearB - yearA;
         return a.title.localeCompare(b.title);
       });
   }, [books, statusFilter, formatFilter, favoritesOnly, yearFilter, searchQuery]);
