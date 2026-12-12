@@ -1,6 +1,6 @@
 import type { BookEntry } from '../types/book';
 
-const SAMPLE_OWNER = 'dcd2012e-9bf4-4ca0-a423-276b1ed656b6';
+const SAMPLE_OWNER = 'sample-user';
 
 export const SAMPLE_BOOKS: BookEntry[] = [
   {

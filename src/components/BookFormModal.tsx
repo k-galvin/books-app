@@ -10,7 +10,7 @@ import {
 } from '../types/book';
 import { searchBooks } from '../lib/bookSearch';
 import { compressCoverImage } from '../lib/imageUtils';
-import { OWNER_USER_ID, uploadBookCover } from '../lib/supabase';
+import { uploadBookCover } from '../lib/supabase';
 import { BookCover } from './BookCover';
 import { StarRating } from './StarRating';
 
@@ -187,7 +187,7 @@ export const BookFormModal: React.FC<BookFormModalProps> = ({
 
     const entry: BookEntry = {
       id: bookId,
-      user_id: initialBook?.user_id || OWNER_USER_ID,
+      user_id: initialBook?.user_id || '',
       external_id: externalId,
       title: trimmedTitle,
       author: author.trim(),

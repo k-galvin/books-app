@@ -3,7 +3,6 @@ import type { BookEntry, BookFormat, BookStatus } from '../types/book';
 
 const DEFAULT_SUPABASE_URL = 'https://oaqzbymmhusbhvscfcrp.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_Y8hY9if-e5PdwcmCKALzsQ_bzUpYVHp';
-export const OWNER_USER_ID = 'dcd2012e-9bf4-4ca0-a423-276b1ed656b6';
 
 function getEnvValue(key: string): string | undefined {
   if (typeof import.meta !== 'undefined' && import.meta.env) {
@@ -100,7 +99,7 @@ function sanitizeCoverUrl(url: string | null | undefined): string | null {
 function mapRowToBook(row: Record<string, any>): BookEntry {
   return {
     id: String(row.id),
-    user_id: String(row.user_id || OWNER_USER_ID),
+    user_id: String(row.user_id || ''),
     external_id: row.external_id ? String(row.external_id) : null,
     title: String(row.title || 'Untitled'),
     author: String(row.author || ''),
@@ -171,7 +170,7 @@ export async function upsertBookEntry(book: BookEntry): Promise<{ error: string 
   if (!session?.user) return { error: null };
 
   try {
-    const row = mapBookToRow(book, session.user.id || OWNER_USER_ID);
+    const row = mapBookToRow(book, session.user.id);
     const { error } = await supabase.from('book_entries').upsert(row, { onConflict: 'id' });
     if (error) {
       console.warn('Failed to save book entry:', error.message);
