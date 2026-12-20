@@ -32,24 +32,6 @@ function renderPublisherMark(style: BookSpineStyle): React.ReactNode {
   const band = style.band || 'minimal';
   const imprint = style.imprint;
 
-  if (band === 'penguin-black') {
-    return (
-      <span className="bks-spine-mark bks-spine-mark--penguin-oval" aria-hidden="true">
-        <span className="bks-penguin-oval" />
-      </span>
-    );
-  }
-  if (band === 'penguin-modern' || band === 'penguin-classic') {
-    return (
-      <span className="bks-spine-mark bks-spine-mark--penguin-badge" aria-hidden="true">
-        {imprint === 'VIKING' ? (
-          <span className="bks-spine-imprint">VIKING</span>
-        ) : (
-          <span className="bks-penguin-oval bks-penguin-oval--sm" />
-        )}
-      </span>
-    );
-  }
   if (band === 'nyrb') {
     return (
       <span className="bks-spine-mark bks-spine-mark--nyrb" aria-hidden="true">
@@ -67,7 +49,7 @@ function renderPublisherMark(style: BookSpineStyle): React.ReactNode {
   if (band === 'fitzcarraldo') {
     return (
       <span className="bks-spine-mark bks-spine-mark--fitz" aria-hidden="true">
-        FITZCARRALDO
+        FITZ
       </span>
     );
   }
@@ -658,8 +640,6 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                       }}
                       aria-label={`Open currently reading: ${book.title} by ${book.author}`}
                     >
-                      <span className="bks-spine-crease bks-spine-crease--l" aria-hidden="true" />
-                      <span className="bks-spine-crease bks-spine-crease--r" aria-hidden="true" />
                       {renderSpineContent(book, style, geo)}
                       <div className="bks-spine-tail">{renderPublisherMark(style)}</div>
                     </div>
@@ -760,8 +740,6 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                     }}
                     aria-label={`Open ${book.title} by ${book.author}`}
                   >
-                    <span className="bks-spine-crease bks-spine-crease--l" aria-hidden="true" />
-                    <span className="bks-spine-crease bks-spine-crease--r" aria-hidden="true" />
                     {renderSpineContent(book, style, geo)}
                     <div className="bks-spine-tail">{renderPublisherMark(style)}</div>
                   </div>
