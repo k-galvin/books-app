@@ -1983,14 +1983,31 @@
     }
   }
 
+  .bks-spine--slim {
+    .bks-spine-author {
+      font-size: 7.5px;
+    }
+
+    .bks-spine-title {
+      font-size: 12.5px;
+      &--serif,
+      &--italic {
+        font-size: 14.5px;
+      }
+      &--sans {
+        font-size: 10.5px;
+      }
+    }
+  }
+
   .bks-spine--thick .bks-spine-title {
     &--serif,
     &--italic {
-      font-size: 20px;
+      font-size: 22px;
     }
 
     &--sans {
-      font-size: 13.5px;
+      font-size: 14.5px;
     }
   }
 

@@ -536,8 +536,8 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                       role="button"
                       tabIndex={0}
                       className={`bks-spine bks-spine--${style.band || 'minimal'}${
-                        geo.isThick ? ' bks-spine--thick' : ''
-                      }`}
+                        geo.isSlim ? ' bks-spine--slim' : ''
+                      }${geo.isThick ? ' bks-spine--thick' : ''}`}
                       style={
                         {
                           '--spine-bg': style.bg,
@@ -636,8 +636,8 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                     role="button"
                     tabIndex={0}
                     className={`bks-spine bks-spine--${style.band || 'minimal'}${
-                      geo.isThick ? ' bks-spine--thick' : ''
-                    }`}
+                      geo.isSlim ? ' bks-spine--slim' : ''
+                    }${geo.isThick ? ' bks-spine--thick' : ''}`}
                     style={
                       {
                         '--spine-bg': style.bg,

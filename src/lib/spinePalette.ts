@@ -141,19 +141,22 @@ export interface SpineGeometry {
   heightPx: number;
   widthPx: number;
   offsetPx: number;
+  isSlim: boolean;
   isThick: boolean;
 }
 
 /**
  * Physical proportions for each horizontal book spine in the stack:
- * - height scales authentically with page_count (slim novella 28px vs. thick novel 56px)
- * - width reflects real trim sizes (pocket/B-format ~330px vs. US hardcover ~435px)
- * - subtle organic horizontal offset (-14px..+14px) creates a real bedside-stack silhouette
+ * - thickness (heightPx) scales proportionally with page_count (~25px slim novella -> ~80px brick)
+ *   so book length is immediately readable at a glance
+ * - widthPx reflects real trim sizes (compact B-format ~344px vs. US hardcover ~420px)
+ * - subtle organic horizontal offset (-12px..+12px) creates a natural bedside-stack silhouette
  */
 export function getSpineGeometry(book: BookEntry): SpineGeometry {
   const pages = book.page_count && book.page_count > 0 ? book.page_count : 220;
-  const normalized = Math.max(0, Math.min(1, (pages - 70) / 420));
-  const heightPx = Math.round(30 + normalized * 28); // 30px .. 58px
+  // Direct proportional scaling: 70p -> 25px, 200p -> 39px, 350p -> 55px, 460p -> 67px, 600p+ -> 80px
+  const clampedPages = Math.max(60, Math.min(620, pages));
+  const heightPx = Math.round(24 + ((clampedPages - 60) / 560) * 56); // 24px .. 80px
 
   const h = hashString(book.id);
   const band = book.spine_style?.band;
@@ -170,13 +173,14 @@ export function getSpineGeometry(book: BookEntry): SpineGeometry {
     baseWidth = 418; // larger hardcover / trade novel
   }
 
-  const widthPx = baseWidth + ((h % 31) - 12); // slight natural variation
-  const offsetPx = ((h >> 5) % 25) - 12; // -12px .. +12px organic stack stagger
+  const widthPx = baseWidth + ((h % 31) - 12);
+  const offsetPx = ((h >> 5) % 25) - 12;
 
   return {
     heightPx,
     widthPx,
     offsetPx,
-    isThick: heightPx >= 46,
+    isSlim: heightPx <= 32,
+    isThick: heightPx >= 54,
   };
 }
