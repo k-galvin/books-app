@@ -1544,14 +1544,13 @@
 
   .bks-stack-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 264px;
-    gap: 44px;
+    grid-template-columns: minmax(0, 1fr) 304px;
+    gap: 52px;
     align-items: start;
-    max-width: 980px;
-    margin: 0 auto;
+    width: 100%;
     padding-top: 4px;
 
-    @media (max-width: 920px) {
+    @media (max-width: 960px) {
       grid-template-columns: 1fr;
       gap: 24px;
     }
@@ -1684,17 +1683,17 @@
 
   .bks-stack-row {
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    grid-template-columns: 38px minmax(0, 1fr) 44px;
     align-items: center;
     gap: 6px;
-    max-width: 520px;
+    max-width: 720px;
     width: 100%;
     margin: 0 auto;
     position: relative;
     scroll-margin: 16px;
 
     @media (max-width: 600px) {
-      grid-template-columns: 34px minmax(0, 1fr) 36px;
+      grid-template-columns: 28px minmax(0, 1fr) 36px;
       gap: 4px;
     }
 
@@ -2187,7 +2186,7 @@
 
   .bks-stack-plinth-line {
     width: 100%;
-    max-width: 440px;
+    max-width: 610px;
     height: 1px;
     background-color: t.$hairline-strong;
   }

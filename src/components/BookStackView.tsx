@@ -544,12 +544,6 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
     activeBook && !activeIsReading ? books.findIndex((b) => b.id === activeBook.id) : -1;
   const totalCount = allStackBooks.length;
 
-  const topFivePages = useMemo(() => {
-    const slice = books.slice(0, 5);
-    const total = slice.reduce((acc, b) => acc + (b.page_count || 0), 0);
-    return { count: slice.length, pages: total };
-  }, [books]);
-
   return (
     <section className="bks-stack-layout" aria-label="Reading stack">
       <p className="bks-visually-hidden" role="status" aria-live="polite">
@@ -569,16 +563,9 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
               Drag any spine to reorder · click to open details
             </span>
           </div>
-          <div className="bks-stack-header-right">
-            {topFivePages.pages > 0 && (
-              <span className="bks-stack-count">
-                NEXT {topFivePages.count} · {topFivePages.pages.toLocaleString()}P
-              </span>
-            )}
-            <span className="bks-stack-count">
-              {totalCount} {totalCount === 1 ? 'BOOK' : 'BOOKS'}
-            </span>
-          </div>
+          <span className="bks-stack-count">
+            {totalCount} {totalCount === 1 ? 'BOOK' : 'BOOKS'}
+          </span>
         </div>
 
         {/* Currently Reading pinned at the very top */}
@@ -678,7 +665,6 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
             const geo = getSpineGeometry(book);
             const isDragging = draggingId === book.id;
             const isActive = activeBook?.id === book.id;
-            const rankLabel = String(index + 1).padStart(2, '0');
 
             return (
               <li
@@ -702,14 +688,8 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                   if (!dragRef.current?.activated) setActiveId(book.id);
                 }}
               >
-                {/* Compact Rank & Keyboard Handle tucked close to stack */}
+                {/* Whisper-quiet keyboard handle (no ordering numbers) */}
                 <div className="bks-stack-rail">
-                  <span
-                    className={`bks-stack-rank${index === 0 ? ' bks-stack-rank--next' : ''}`}
-                    aria-hidden="true"
-                  >
-                    {rankLabel}
-                  </span>
                   <button
                     type="button"
                     className="bks-stack-handle"
@@ -822,8 +802,8 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                 {activeIsReading
                   ? 'CURRENTLY READING'
                   : activeWantIndex === 0
-                    ? 'UP NEXT · #01'
-                    : `IN QUEUE · #${String(activeWantIndex + 1).padStart(2, '0')}`}
+                    ? 'UP NEXT'
+                    : 'WANT TO READ'}
               </span>
               {activeBook.page_count ? (
                 <span className="bks-stack-overline">{activeBook.page_count} PAGES</span>
@@ -858,7 +838,7 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                 onClick={() => handleMoveToTop(activeWantIndex)}
               >
                 <ArrowUpToLine size={13} strokeWidth={1.75} />
-                <span>Move to Top (#01)</span>
+                <span>Move to Top</span>
               </button>
             )}
           </div>

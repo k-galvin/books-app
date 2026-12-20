@@ -170,21 +170,21 @@ export function getSpineGeometry(book: BookEntry): SpineGeometry {
   const h = hashString(book.id);
   const band = book.spine_style?.band;
 
-  let baseWidth = 378;
+  let baseWidth = 520;
   let isHardcover = false;
   if (band === 'fitzcarraldo' || band === 'penguin-modern' || band === 'new-directions') {
-    baseWidth = 346;
+    baseWidth = 472;
   } else if (band === 'penguin-black' || band === 'nyrb') {
-    baseWidth = 364;
+    baseWidth = 496;
   } else if (band === 'faber' || band === 'vintage' || band === 'penguin-classic') {
-    baseWidth = 376;
+    baseWidth = 516;
   } else if (pages >= 330) {
-    baseWidth = 420;
+    baseWidth = 578;
     isHardcover = true;
   }
 
-  const widthPx = baseWidth + ((h % 29) - 11);
-  const offsetPx = ((h >> 5) % 25) - 12;
+  const widthPx = baseWidth + ((h % 37) - 16);
+  const offsetPx = ((h >> 5) % 33) - 16;
   const isSlim = heightPx <= 32;
   const isThick = heightPx >= 50;
 
