@@ -1544,12 +1544,14 @@
 
   .bks-stack-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 256px;
-    gap: 40px;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    gap: 44px;
     align-items: start;
+    max-width: 980px;
+    margin: 0 auto;
     padding-top: 4px;
 
-    @media (max-width: 960px) {
+    @media (max-width: 920px) {
       grid-template-columns: 1fr;
       gap: 24px;
     }
@@ -1565,7 +1567,7 @@
     justify-content: space-between;
     gap: 16px;
     padding-bottom: 14px;
-    margin-bottom: 14px;
+    margin-bottom: 22px;
     border-bottom: 1px solid t.$hairline;
   }
 
@@ -1605,16 +1607,16 @@
 
   .bks-stack-reading-list {
     list-style: none;
-    margin: 0 0 3px;
-    padding: 4px 0 0;
+    margin: 0;
+    padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 0;
   }
 
   .bks-stack-now-badge {
     font-family: t.$font-mono;
-    font-size: 9px;
+    font-size: 8.5px;
     font-weight: 600;
     letter-spacing: 0.14em;
     color: t.$canvas;
@@ -1640,10 +1642,10 @@
     position: relative;
     list-style: none;
     margin: 0;
-    padding: 4px 0 8px;
+    padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 0;
 
     // Cobalt drop-position indicator rendered via ::before (ring) & ::after (line)
     &[data-drop="true"]::before,
@@ -1675,15 +1677,15 @@
 
   .bks-stack-row {
     display: grid;
-    grid-template-columns: 52px minmax(0, 1fr) 54px;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     position: relative;
     scroll-margin: 16px;
 
     @media (max-width: 600px) {
-      grid-template-columns: 44px minmax(0, 1fr) 44px;
-      gap: 6px;
+      grid-template-columns: 40px minmax(0, 1fr) 40px;
+      gap: 4px;
     }
 
     &:has(.bks-stack-handle:focus-visible) .bks-spine {
@@ -1692,16 +1694,18 @@
     }
 
     &--dragging {
-      z-index: 40;
+      z-index: 50;
       pointer-events: none;
 
       .bks-spine {
-        transform: scale(1.015);
-        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.12);
+        transform: translateX(var(--spine-offset, 0px)) scale(1.025);
+        box-shadow: 0 18px 34px rgba(0, 0, 0, 0.24), 0 4px 10px rgba(0, 0, 0, 0.14);
       }
     }
 
     &--active {
+      z-index: 5;
+
       .bks-stack-rank {
         color: t.$cobalt;
         opacity: 1;
@@ -1717,16 +1721,16 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 4px;
+    gap: 2px;
   }
 
   .bks-stack-rank {
     font-family: t.$font-mono;
-    font-size: 10px;
-    letter-spacing: 0.08em;
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
     color: t.$muted-light;
-    opacity: 0.7;
-    min-width: 18px;
+    opacity: 0.45;
+    min-width: 16px;
     text-align: right;
     transition: color 0.15s ease, opacity 0.15s ease;
 
@@ -1741,20 +1745,22 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 30px;
+    width: 24px;
+    height: 26px;
     padding: 0;
     border: 1px solid transparent;
     background: transparent;
     color: t.$muted-light;
+    opacity: 0.5;
     cursor: grab;
     touch-action: none;
     -webkit-user-select: none;
     user-select: none;
-    transition: color 0.15s ease, background-color 0.15s ease;
+    transition: color 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
 
     &:is(:hover, :focus-visible) {
       color: t.$ink;
+      opacity: 1;
       background-color: t.$surface;
       border-color: t.$hairline;
       outline: none;
@@ -1763,6 +1769,7 @@
     &:active {
       cursor: grabbing;
       color: t.$cobalt;
+      opacity: 1;
     }
   }
 
@@ -1774,39 +1781,52 @@
 
   .bks-spine {
     position: relative;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 0 16px 0 18px;
+    gap: 10px;
+    width: 100%;
+    padding: 0 14px 0 18px;
     min-width: 0;
     background-color: var(--spine-bg, #f4f0e6);
     color: var(--spine-text, #1a1a1a);
-    border: 1px solid rgba(0, 0, 0, 0.14);
-    border-radius: 2px 3px 3px 2px;
+    border-top: 1px solid rgba(255, 255, 255, 0.28);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.24);
+    border-left: 1px solid rgba(0, 0, 0, 0.16);
+    border-right: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 1px;
     cursor: pointer;
     overflow: hidden;
-    // Tactile physical book-spine lighting: subtle top highlight, bottom curve shadow, paper edge
+    transform: translateX(var(--spine-offset, 0px));
+    // Tactile cylindrical book-spine shading + subtle contact shadow onto the book below
     background-image:
       linear-gradient(
         180deg,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.04) 16%,
-        rgba(0, 0, 0, 0) 52%,
-        rgba(0, 0, 0, 0.12) 100%
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.08) 14%,
+        rgba(255, 255, 255, 0) 42%,
+        rgba(0, 0, 0, 0.06) 76%,
+        rgba(0, 0, 0, 0.22) 100%
+      ),
+      linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.14) 0%,
+        rgba(255, 255, 255, 0.08) 2%,
+        rgba(0, 0, 0, 0) 5%,
+        rgba(0, 0, 0, 0) 95%,
+        rgba(255, 255, 255, 0.08) 98%,
+        rgba(0, 0, 0, 0.14) 100%
       );
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.26),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.16),
-      0 2px 4px rgba(0, 0, 0, 0.08);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 2px 3px rgba(0, 0, 0, 0.12);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
 
     &:hover {
-      transform: translateX(3px);
+      transform: translateX(calc(var(--spine-offset, 0px) + 5px));
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.28),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.16),
-        0 4px 10px rgba(0, 0, 0, 0.12);
+        0 6px 14px rgba(0, 0, 0, 0.18);
     }
 
     &:focus-visible {
@@ -1814,113 +1834,102 @@
       outline-offset: 2px;
     }
 
-    // Publisher-specific spine band motifs
+    // Subtle vertical cloth/paper spine-edge hinge creases
+    .bks-spine-crease {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.14),
+        rgba(0, 0, 0, 0.16)
+      );
+
+      &--l {
+        left: 9px;
+      }
+
+      &--r {
+        right: 9px;
+      }
+    }
+
+    /* --- Authentic Edition Spine Variants --- */
+
+    // Penguin Classics (matte black, subtle gold rule, orange oval colophon)
     &--penguin-black {
-      border-color: rgba(255, 255, 255, 0.08);
-      .bks-spine-head-band {
-        background-color: var(--spine-accent, #c9a25e);
-        width: 3px;
+      border-top-color: rgba(255, 255, 255, 0.12);
+      border-bottom-color: rgba(0, 0, 0, 0.65);
+
+      .bks-spine-content {
+        justify-content: center;
       }
-      .bks-spine-imprint {
-        border: 1px solid var(--spine-accent, #c9a25e);
-        padding: 1px 5px;
+
+      .bks-spine-author {
+        color: var(--spine-accent, #c9a25e);
+        opacity: 0.92;
       }
     }
 
+    // Penguin Modern Classics (pale silver-stone, clean modern sans/serif, Penguin oval)
     &--penguin-modern {
-      .bks-spine-head-band {
-        background-color: var(--spine-accent, #2e5a44);
-        width: 5px;
+      .bks-spine-content {
+        justify-content: flex-start;
       }
     }
 
-    &--penguin-classic {
-      .bks-spine-head-band {
-        background-color: var(--spine-accent, #c4492d);
-        width: 4px;
-      }
-    }
-
-    &--faber {
-      .bks-spine-head-band {
-        background-color: var(--spine-accent, #1a1a1a);
-        width: 2px;
-        opacity: 0.5;
-      }
-      .bks-spine-imprint {
-        font-family: t.$font-serif;
-        font-style: italic;
-        font-size: 13px;
-        letter-spacing: 0;
-        text-transform: lowercase;
-        font-weight: 700;
-      }
-    }
-
+    // Fitzcarraldo Editions (International Klein Blue, centered serif, minimal white heel)
     &--fitzcarraldo {
-      border-color: rgba(0, 0, 0, 0.22);
-      .bks-spine-head-band {
-        background-color: rgba(255, 255, 255, 0.55);
-        width: 2px;
+      .bks-spine-content {
+        justify-content: center;
       }
-      .bks-spine-imprint {
-        letter-spacing: 0.16em;
+
+      .bks-spine-title {
+        letter-spacing: 0.04em;
       }
     }
 
+    // Faber & Faber (matte paper, centered literary type, italic ff colophon)
+    &--faber {
+      .bks-spine-content {
+        justify-content: center;
+      }
+    }
+
+    // NYRB Classics (archival cream, unmistakable red block at tail)
     &--nyrb {
-      .bks-spine-head-band {
-        background-color: var(--spine-accent, #cf3a2b);
-        width: 8px;
-      }
-      .bks-spine-imprint {
-        background-color: var(--spine-accent, #cf3a2b);
-        color: #ffffff;
-        padding: 2px 5px;
-        opacity: 1;
+      padding-right: 0;
+      .bks-spine-crease--r {
+        display: none;
       }
     }
 
+    // New Directions (matte paper, crisp minimalist type, red accent bar at tail)
     &--new-directions {
-      .bks-spine-head-band {
-        background-color: var(--spine-accent, #e02b24);
-        width: 6px;
+      .bks-spine-mark--nd {
+        border-left: 2px solid var(--spine-accent, #e02b24);
+        padding-left: 6px;
       }
     }
 
+    // Vintage Classics (centered jewel-toned serif)
     &--vintage {
-      .bks-spine-head-band {
-        background-color: var(--spine-accent, #e0b84c);
-        width: 4px;
+      .bks-spine-content {
+        justify-content: center;
       }
     }
-
-    &--minimal {
-      .bks-spine-head-band {
-        background-color: var(--spine-accent, currentColor);
-        width: 3px;
-        opacity: 0.7;
-      }
-    }
-  }
-
-  .bks-spine-head-band {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 3px;
-    pointer-events: none;
   }
 
   .bks-spine-content {
     display: flex;
     align-items: baseline;
-    gap: 12px;
+    gap: 10px;
     min-width: 0;
     overflow: hidden;
 
-    @media (max-width: 600px) {
+    @media (max-width: 560px) {
       flex-direction: column;
       gap: 0;
       align-items: flex-start;
@@ -1929,21 +1938,17 @@
 
   .bks-spine-author {
     font-family: t.$font-mono;
-    font-size: 9.5px;
+    font-size: 8.5px;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     opacity: 0.72;
     white-space: nowrap;
     flex-shrink: 0;
-
-    @media (max-width: 600px) {
-      font-size: 8.5px;
-    }
   }
 
   .bks-spine-title {
-    font-size: 15px;
-    line-height: 1.2;
+    font-size: 14px;
+    line-height: 1.15;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1951,81 +1956,128 @@
 
     &--serif {
       font-family: t.$font-serif;
-      font-size: 19px;
+      font-size: 18px;
       letter-spacing: 0.01em;
     }
 
     &--italic {
       font-family: t.$font-serif;
       font-style: italic;
-      font-size: 19px;
+      font-size: 18px;
       letter-spacing: 0.01em;
     }
 
     &--sans {
       font-family: t.$font-sans;
-      font-size: 13.5px;
+      font-size: 12.5px;
       font-weight: 700;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
     }
 
     &--mono {
       font-family: t.$font-mono;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 500;
       letter-spacing: 0.06em;
     }
+  }
 
-    @media (max-width: 600px) {
-      font-size: 14px;
-      &--serif,
-      &--italic {
-        font-size: 16px;
-      }
-      &--sans {
-        font-size: 12px;
-      }
+  .bks-spine--thick .bks-spine-title {
+    &--serif,
+    &--italic {
+      font-size: 20px;
+    }
+
+    &--sans {
+      font-size: 13.5px;
     }
   }
 
   .bks-spine-tail {
     display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: flex-end;
+    height: 100%;
     flex-shrink: 0;
-  }
-
-  .bks-spine-pages {
-    font-family: t.$font-mono;
-    font-size: 9px;
-    letter-spacing: 0.06em;
-    opacity: 0.55;
-
-    @media (max-width: 720px) {
-      display: none;
-    }
   }
 
   .bks-spine-imprint {
     font-family: t.$font-mono;
-    font-size: 8.5px;
+    font-size: 7.5px;
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    opacity: 0.78;
+    opacity: 0.68;
     white-space: nowrap;
 
-    @media (max-width: 600px) {
+    @media (max-width: 560px) {
       display: none;
+    }
+  }
+
+  .bks-spine-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+
+    &--faber {
+      font-family: t.$font-serif;
+      font-style: italic;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      opacity: 0.88;
+    }
+
+    &--fitz {
+      font-family: t.$font-serif;
+      font-size: 8px;
+      letter-spacing: 0.16em;
+      opacity: 0.78;
+    }
+
+    &--nd {
+      font-family: t.$font-sans;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      opacity: 0.85;
+    }
+
+    &--nyrb {
+      height: 100%;
+      padding: 0 9px;
+      background-color: var(--spine-accent, #cf3a2b);
+      color: #ffffff;
+      font-family: t.$font-sans;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+    }
+  }
+
+  .bks-penguin-oval {
+    display: inline-block;
+    width: 11px;
+    height: 15px;
+    border-radius: 50%;
+    background-color: #ea6c20;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    box-shadow: inset 0 0 0 2px #ea6c20, inset 0 0 0 3px rgba(20, 20, 20, 0.7);
+
+    &--sm {
+      width: 10px;
+      height: 13px;
     }
   }
 
   .bks-stack-steppers {
     display: flex;
     align-items: center;
-    gap: 2px;
-    opacity: 0.32;
+    gap: 1px;
+    opacity: 0;
     transition: opacity 0.15s ease;
 
     &:hover,
@@ -2034,7 +2086,7 @@
     }
 
     @media (max-width: 720px) {
-      opacity: 0.85;
+      opacity: 0.75;
     }
   }
 
@@ -2042,8 +2094,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     padding: 0;
     border: 1px solid transparent;
     background: transparent;
@@ -2069,19 +2121,19 @@
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    margin-top: 8px;
+    margin-top: 0;
     padding: 0 54px;
 
     @media (max-width: 600px) {
-      padding: 0 44px;
+      padding: 0 40px;
     }
   }
 
   .bks-stack-plinth-line {
     width: 100%;
-    height: 2px;
-    background-color: t.$ink;
-    opacity: 0.18;
+    max-width: 460px;
+    height: 4px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.06));
   }
 
   .bks-stack-plinth-label {

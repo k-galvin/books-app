@@ -139,24 +139,44 @@ export async function extractSpineStyleFromCover(
 
 export interface SpineGeometry {
   heightPx: number;
-  widthPct: number;
+  widthPx: number;
   offsetPx: number;
+  isThick: boolean;
 }
 
 /**
  * Physical proportions for each horizontal book spine in the stack:
- * - height scales with page_count (slim novella vs. thick novel)
- * - width and subtle horizontal offset give a natural bedside stack feel
+ * - height scales authentically with page_count (slim novella 28px vs. thick novel 56px)
+ * - width reflects real trim sizes (pocket/B-format ~330px vs. US hardcover ~435px)
+ * - subtle organic horizontal offset (-14px..+14px) creates a real bedside-stack silhouette
  */
 export function getSpineGeometry(book: BookEntry): SpineGeometry {
   const pages = book.page_count && book.page_count > 0 ? book.page_count : 220;
-  // Clamp 60..520 pages into 38..66px spine thickness
-  const normalized = Math.max(0, Math.min(1, (pages - 60) / 460));
-  const heightPx = Math.round(38 + normalized * 28);
+  const normalized = Math.max(0, Math.min(1, (pages - 70) / 420));
+  const heightPx = Math.round(30 + normalized * 28); // 30px .. 58px
 
   const h = hashString(book.id);
-  const widthPct = 90 + (h % 11); // 90% .. 100%
-  const offsetPx = ((h >> 4) % 13) - 6; // -6px .. +6px
+  const band = book.spine_style?.band;
 
-  return { heightPx, widthPct, offsetPx };
+  // Authentic edition trim-height -> horizontal spine length in a flat stack
+  let baseWidth = 376;
+  if (band === 'fitzcarraldo' || band === 'penguin-modern' || band === 'new-directions') {
+    baseWidth = 344; // compact European/UK B-format paperback
+  } else if (band === 'penguin-black' || band === 'nyrb') {
+    baseWidth = 362; // classic paperback trim
+  } else if (band === 'faber' || band === 'vintage' || band === 'penguin-classic') {
+    baseWidth = 374; // UK trade paperback
+  } else if (pages >= 340) {
+    baseWidth = 418; // larger hardcover / trade novel
+  }
+
+  const widthPx = baseWidth + ((h % 31) - 12); // slight natural variation
+  const offsetPx = ((h >> 5) % 25) - 12; // -12px .. +12px organic stack stagger
+
+  return {
+    heightPx,
+    widthPx,
+    offsetPx,
+    isThick: heightPx >= 46,
+  };
 }

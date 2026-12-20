@@ -25,6 +25,73 @@ interface DragState {
   targetIndex: number; // insertion index 0..books.length
 }
 
+function renderPublisherMark(style: BookSpineStyle): React.ReactNode {
+  const band = style.band || 'minimal';
+  const imprint = style.imprint;
+
+  if (band === 'penguin-black') {
+    return (
+      <span className="bks-spine-mark bks-spine-mark--penguin-oval" aria-hidden="true">
+        <span className="bks-penguin-oval" />
+      </span>
+    );
+  }
+  if (band === 'penguin-modern' || band === 'penguin-classic') {
+    return (
+      <span className="bks-spine-mark bks-spine-mark--penguin-badge" aria-hidden="true">
+        {imprint === 'VIKING' ? (
+          <span className="bks-spine-imprint">VIKING</span>
+        ) : (
+          <span className="bks-penguin-oval bks-penguin-oval--sm" />
+        )}
+      </span>
+    );
+  }
+  if (band === 'nyrb') {
+    return (
+      <span className="bks-spine-mark bks-spine-mark--nyrb" aria-hidden="true">
+        NYRB
+      </span>
+    );
+  }
+  if (band === 'faber') {
+    return (
+      <span className="bks-spine-mark bks-spine-mark--faber" aria-hidden="true">
+        ff
+      </span>
+    );
+  }
+  if (band === 'fitzcarraldo') {
+    return (
+      <span className="bks-spine-mark bks-spine-mark--fitz" aria-hidden="true">
+        FITZCARRALDO
+      </span>
+    );
+  }
+  if (band === 'new-directions') {
+    return (
+      <span className="bks-spine-mark bks-spine-mark--nd" aria-hidden="true">
+        ND
+      </span>
+    );
+  }
+  if (imprint) {
+    return (
+      <span className="bks-spine-imprint" aria-hidden="true">
+        {imprint}
+      </span>
+    );
+  }
+  return null;
+}
+
+function getShortAuthor(author: string): string {
+  const trimmed = author.trim();
+  if (trimmed.length <= 22) return trimmed;
+  const parts = trimmed.split(/\s+/);
+  return parts[parts.length - 1];
+}
+
 function getFontClass(font?: BookSpineStyle['font']): string {
   switch (font) {
     case 'italic':
@@ -463,22 +530,21 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
 
                   <div
                     className="bks-spine-slot"
-                    style={{
-                      paddingLeft: `${Math.max(0, geo.offsetPx + 6)}px`,
-                      paddingRight: `${Math.max(0, 6 - geo.offsetPx)}px`,
-                    }}
+                    style={{ '--spine-offset': `${geo.offsetPx}px` } as React.CSSProperties}
                   >
                     <div
                       role="button"
                       tabIndex={0}
-                      className={`bks-spine bks-spine--${style.band || 'minimal'}`}
+                      className={`bks-spine bks-spine--${style.band || 'minimal'}${
+                        geo.isThick ? ' bks-spine--thick' : ''
+                      }`}
                       style={
                         {
                           '--spine-bg': style.bg,
                           '--spine-text': style.text,
                           '--spine-accent': style.accent || style.text,
                           height: `${geo.heightPx}px`,
-                          width: `${geo.widthPct}%`,
+                          maxWidth: `${geo.widthPx}px`,
                         } as React.CSSProperties
                       }
                       onClick={() => onSelect(book)}
@@ -490,21 +556,15 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                       }}
                       aria-label={`Open currently reading: ${book.title} by ${book.author}`}
                     >
-                      <span className="bks-spine-head-band" aria-hidden="true" />
+                      <span className="bks-spine-crease bks-spine-crease--l" aria-hidden="true" />
+                      <span className="bks-spine-crease bks-spine-crease--r" aria-hidden="true" />
                       <div className="bks-spine-content">
-                        <span className="bks-spine-author">{book.author}</span>
+                        <span className="bks-spine-author">{getShortAuthor(book.author)}</span>
                         <span className={`bks-spine-title ${getFontClass(style.font)}`}>
                           {book.title}
                         </span>
                       </div>
-                      <div className="bks-spine-tail">
-                        {book.page_count ? (
-                          <span className="bks-spine-pages">{book.page_count}p</span>
-                        ) : null}
-                        {style.imprint ? (
-                          <span className="bks-spine-imprint">{style.imprint}</span>
-                        ) : null}
-                      </div>
+                      <div className="bks-spine-tail">{renderPublisherMark(style)}</div>
                     </div>
                   </div>
 
@@ -570,22 +630,21 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                 {/* Edition-Matched Horizontal Book Spine */}
                 <div
                   className="bks-spine-slot"
-                  style={{
-                    paddingLeft: `${Math.max(0, geo.offsetPx + 6)}px`,
-                    paddingRight: `${Math.max(0, 6 - geo.offsetPx)}px`,
-                  }}
+                  style={{ '--spine-offset': `${geo.offsetPx}px` } as React.CSSProperties}
                 >
                   <div
                     role="button"
                     tabIndex={0}
-                    className={`bks-spine bks-spine--${style.band || 'minimal'}`}
+                    className={`bks-spine bks-spine--${style.band || 'minimal'}${
+                      geo.isThick ? ' bks-spine--thick' : ''
+                    }`}
                     style={
                       {
                         '--spine-bg': style.bg,
                         '--spine-text': style.text,
                         '--spine-accent': style.accent || style.text,
                         height: `${geo.heightPx}px`,
-                        width: `${geo.widthPct}%`,
+                        maxWidth: `${geo.widthPx}px`,
                       } as React.CSSProperties
                     }
                     onClick={() => onSelect(book)}
@@ -597,24 +656,17 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                     }}
                     aria-label={`Open ${book.title} by ${book.author}`}
                   >
-                    {/* Edition band / publisher motif */}
-                    <span className="bks-spine-head-band" aria-hidden="true" />
+                    <span className="bks-spine-crease bks-spine-crease--l" aria-hidden="true" />
+                    <span className="bks-spine-crease bks-spine-crease--r" aria-hidden="true" />
 
                     <div className="bks-spine-content">
-                      <span className="bks-spine-author">{book.author}</span>
+                      <span className="bks-spine-author">{getShortAuthor(book.author)}</span>
                       <span className={`bks-spine-title ${getFontClass(style.font)}`}>
                         {book.title}
                       </span>
                     </div>
 
-                    <div className="bks-spine-tail">
-                      {book.page_count ? (
-                        <span className="bks-spine-pages">{book.page_count}p</span>
-                      ) : null}
-                      {style.imprint ? (
-                        <span className="bks-spine-imprint">{style.imprint}</span>
-                      ) : null}
-                    </div>
+                    <div className="bks-spine-tail">{renderPublisherMark(style)}</div>
                   </div>
                 </div>
 
