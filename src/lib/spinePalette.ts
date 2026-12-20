@@ -137,50 +137,88 @@ export async function extractSpineStyleFromCover(
   });
 }
 
+export type SpineLayoutMode =
+  | 'stacked'       // Two-line: small author above, full-width title below (thick novels / long titles)
+  | 'centered-dot'  // Faber / literary: centered Title · Author
+  | 'title-first'   // Title left/center, Author subtle on right
+  | 'classic-rules' // Penguin Classics / Vintage: centered with subtle rules
+  | 'inline';       // Classic Author  Title
+
 export interface SpineGeometry {
   heightPx: number;
   widthPx: number;
   offsetPx: number;
   isSlim: boolean;
   isThick: boolean;
+  isHardcover: boolean;
+  layout: SpineLayoutMode;
+  titleScale: number; // 0.78 .. 1.0 to prevent ellipsis truncation on long titles
 }
 
 /**
- * Physical proportions for each horizontal book spine in the stack:
- * - thickness (heightPx) scales proportionally with page_count (~25px slim novella -> ~80px brick)
- *   so book length is immediately readable at a glance
+ * Physical proportions and authentic publisher layout for each horizontal book spine:
+ * - thickness (heightPx) scales proportionally with page_count (25px novellas -> 80px novels)
  * - widthPx reflects real trim sizes (compact B-format ~344px vs. US hardcover ~420px)
- * - subtle organic horizontal offset (-12px..+12px) creates a natural bedside-stack silhouette
+ * - layout mode breaks the uniform single-row template across publishers
+ * - titleScale adapts to title length so no spine ever truncates with "..."
  */
 export function getSpineGeometry(book: BookEntry): SpineGeometry {
   const pages = book.page_count && book.page_count > 0 ? book.page_count : 220;
-  // Direct proportional scaling: 70p -> 25px, 200p -> 39px, 350p -> 55px, 460p -> 67px, 600p+ -> 80px
   const clampedPages = Math.max(60, Math.min(620, pages));
-  const heightPx = Math.round(24 + ((clampedPages - 60) / 560) * 56); // 24px .. 80px
+  const heightPx = Math.round(25 + ((clampedPages - 60) / 560) * 55); // 25px .. 80px
 
   const h = hashString(book.id);
   const band = book.spine_style?.band;
 
-  // Authentic edition trim-height -> horizontal spine length in a flat stack
-  let baseWidth = 376;
+  let baseWidth = 378;
+  let isHardcover = false;
   if (band === 'fitzcarraldo' || band === 'penguin-modern' || band === 'new-directions') {
-    baseWidth = 344; // compact European/UK B-format paperback
+    baseWidth = 346;
   } else if (band === 'penguin-black' || band === 'nyrb') {
-    baseWidth = 362; // classic paperback trim
+    baseWidth = 364;
   } else if (band === 'faber' || band === 'vintage' || band === 'penguin-classic') {
-    baseWidth = 374; // UK trade paperback
-  } else if (pages >= 340) {
-    baseWidth = 418; // larger hardcover / trade novel
+    baseWidth = 376;
+  } else if (pages >= 330) {
+    baseWidth = 420;
+    isHardcover = true;
   }
 
-  const widthPx = baseWidth + ((h % 31) - 12);
+  const widthPx = baseWidth + ((h % 29) - 11);
   const offsetPx = ((h >> 5) % 25) - 12;
+  const isSlim = heightPx <= 32;
+  const isThick = heightPx >= 50;
+
+  // Choose publisher-authentic spine layout
+  let layout: SpineLayoutMode = 'inline';
+  const titleLen = book.title.length;
+  if (band === 'penguin-black' || band === 'vintage') {
+    layout = 'classic-rules';
+  } else if (band === 'faber') {
+    layout = isThick && titleLen > 24 ? 'stacked' : 'centered-dot';
+  } else if (band === 'fitzcarraldo') {
+    layout = 'centered-dot';
+  } else if (isThick || (heightPx >= 42 && titleLen >= 24)) {
+    layout = 'stacked';
+  } else if (h % 3 === 0) {
+    layout = 'title-first';
+  }
+
+  // Scale down font slightly for extra-long titles so zero titles ever clip with "..."
+  const availableFactor = layout === 'stacked' ? 1.32 : 1.0;
+  const effectiveLen = titleLen / availableFactor;
+  let titleScale = 1;
+  if (effectiveLen > 34) titleScale = 0.76;
+  else if (effectiveLen > 26) titleScale = 0.84;
+  else if (effectiveLen > 20) titleScale = 0.91;
 
   return {
     heightPx,
     widthPx,
     offsetPx,
-    isSlim: heightPx <= 32,
-    isThick: heightPx >= 54,
+    isSlim,
+    isThick,
+    isHardcover,
+    layout,
+    titleScale,
   };
 }

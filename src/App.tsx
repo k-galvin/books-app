@@ -44,6 +44,7 @@ export interface BooksAppProps {
 
 type StatusFilter = 'all' | BookStatus;
 type ViewMode = 'grid' | 'index' | 'stack';
+type SortBy = 'publish_year' | 'date_finished';
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -62,6 +63,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [yearFilter, setYearFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<SortBy>('publish_year');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
@@ -188,18 +190,27 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
         return true;
       })
       .sort((a, b) => {
-        // Currently reading first, then all others chronologically by release/publish year (newest first)
+        // Currently reading first on All
         if (statusFilter === 'all') {
           const rankA = a.status === 'reading' ? 0 : 1;
           const rankB = b.status === 'reading' ? 0 : 1;
           if (rankA !== rankB) return rankA - rankB;
+        }
+        if (sortBy === 'date_finished' && (statusFilter === 'read' || statusFilter === 'all')) {
+          const dateA = a.date_finished || '';
+          const dateB = b.date_finished || '';
+          if (dateA !== dateB) {
+            if (!dateA) return 1;
+            if (!dateB) return -1;
+            return dateB.localeCompare(dateA);
+          }
         }
         const yearA = a.publish_year ?? -Infinity;
         const yearB = b.publish_year ?? -Infinity;
         if (yearA !== yearB) return yearB - yearA;
         return a.title.localeCompare(b.title);
       });
-  }, [books, statusFilter, favoritesOnly, yearFilter, searchQuery]);
+  }, [books, statusFilter, favoritesOnly, yearFilter, sortBy, searchQuery]);
 
   const readingStackBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -517,7 +528,19 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
                 <span>Favorites</span>
               </button>
 
-              {readingYears.length > 0 && (
+              {(statusFilter === 'read' || statusFilter === 'all') && viewMode !== 'stack' && (
+                <select
+                  className="bks-year-select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortBy)}
+                  aria-label="Sort books by"
+                >
+                  <option value="publish_year">Sort: Publish Year</option>
+                  <option value="date_finished">Sort: Date Read</option>
+                </select>
+              )}
+
+              {readingYears.length > 0 && statusFilter !== 'want' && viewMode !== 'stack' && (
                 <select
                   className="bks-year-select"
                   value={yearFilter}

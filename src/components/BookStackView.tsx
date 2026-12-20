@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpToLine, GripVertical } from 'lucide-react';
 import type { BookEntry, BookSpineStyle } from '../types/book';
 import {
   extractSpineStyleFromCover,
   getFallbackSpineStyle,
   getSpineGeometry,
+  type SpineGeometry,
 } from '../lib/spinePalette';
 import { BookCover } from './BookCover';
 
@@ -15,14 +16,16 @@ interface BookStackViewProps {
   onSelect: (book: BookEntry) => void;
 }
 
-interface DragState {
+interface PendingDrag {
   id: string;
   pointerId: number;
+  startX: number;
   startY: number;
   startScrollY: number;
   currentY: number;
   sourceIndex: number;
-  targetIndex: number; // insertion index 0..books.length
+  targetIndex: number;
+  activated: boolean; // becomes true immediately on handle drag, or after 5px move on spine drag
 }
 
 function renderPublisherMark(style: BookSpineStyle): React.ReactNode {
@@ -105,6 +108,62 @@ function getFontClass(font?: BookSpineStyle['font']): string {
   }
 }
 
+function renderSpineContent(
+  book: BookEntry,
+  style: BookSpineStyle,
+  geo: SpineGeometry
+): React.ReactNode {
+  const authorLabel = getShortAuthor(book.author);
+  const titleCls = `bks-spine-title ${getFontClass(style.font)}`;
+
+  if (geo.layout === 'stacked') {
+    return (
+      <div className="bks-spine-content bks-spine-content--stacked">
+        <span className="bks-spine-author">{authorLabel}</span>
+        <span className={titleCls}>{book.title}</span>
+      </div>
+    );
+  }
+
+  if (geo.layout === 'centered-dot') {
+    return (
+      <div className="bks-spine-content bks-spine-content--centered">
+        <span className={titleCls}>{book.title}</span>
+        <span className="bks-spine-dot" aria-hidden="true">
+          ·
+        </span>
+        <span className="bks-spine-author">{authorLabel}</span>
+      </div>
+    );
+  }
+
+  if (geo.layout === 'classic-rules') {
+    return (
+      <div className="bks-spine-content bks-spine-content--classic">
+        <span className="bks-spine-author">{authorLabel}</span>
+        <span className="bks-spine-rule" aria-hidden="true" />
+        <span className={titleCls}>{book.title}</span>
+      </div>
+    );
+  }
+
+  if (geo.layout === 'title-first') {
+    return (
+      <div className="bks-spine-content bks-spine-content--title-first">
+        <span className={titleCls}>{book.title}</span>
+        <span className="bks-spine-author">{authorLabel}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bks-spine-content">
+      <span className="bks-spine-author">{authorLabel}</span>
+      <span className={titleCls}>{book.title}</span>
+    </div>
+  );
+}
+
 export const BookStackView: React.FC<BookStackViewProps> = ({
   readingBooks = [],
   books,
@@ -113,11 +172,12 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
 }) => {
   const listRef = useRef<HTMLOListElement | null>(null);
   const itemRefs = useRef<Map<string, HTMLLIElement>>(new Map());
-  const dragRef = useRef<DragState | null>(null);
+  const dragRef = useRef<PendingDrag | null>(null);
+  const suppressClickIdRef = useRef<string | null>(null);
   const rafRef = useRef<number | null>(null);
   const announceTimerRef = useRef<number | null>(null);
 
-  const allStackBooks = React.useMemo(
+  const allStackBooks = useMemo(
     () => [...readingBooks, ...books],
     [readingBooks, books]
   );
@@ -128,7 +188,6 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
   const [liveMessage, setLiveMessage] = useState<string>('');
   const [extractedStyles, setExtractedStyles] = useState<Record<string, BookSpineStyle>>({});
 
-  // Keep preview anchored to a valid book
   useEffect(() => {
     if (allStackBooks.length === 0) {
       setActiveId(null);
@@ -139,7 +198,6 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
     }
   }, [allStackBooks, activeId]);
 
-  // Best-effort cover color extraction for any book missing explicit spine_style
   useEffect(() => {
     let cancelled = false;
     const missing = allStackBooks.filter(
@@ -192,7 +250,6 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
       const list = listRef.current;
       if (!list) return;
 
-      // Skip no-op drop spots (item's own slot)
       if (targetIndex === sourceIndex || targetIndex === sourceIndex + 1) {
         clearDropMarker();
         return;
@@ -209,11 +266,9 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
       const listRect = list.getBoundingClientRect();
       let y: number;
       if (targetIndex <= 0) {
-        const firstRect = children[0].getBoundingClientRect();
-        y = firstRect.top - 2;
+        y = children[0].getBoundingClientRect().top - 2;
       } else if (targetIndex >= children.length) {
-        const lastRect = children[children.length - 1].getBoundingClientRect();
-        y = lastRect.bottom + 2;
+        y = children[children.length - 1].getBoundingClientRect().bottom + 2;
       } else {
         const prevRect = children[targetIndex - 1].getBoundingClientRect();
         const nextRect = children[targetIndex].getBoundingClientRect();
@@ -221,9 +276,9 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
       }
 
       list.setAttribute('data-drop', 'true');
-      list.style.setProperty('--drop-x', `${Math.round(listRect.left)}px`);
+      list.style.setProperty('--drop-x', `${Math.round(listRect.left + 44)}px`);
       list.style.setProperty('--drop-y', `${Math.round(y)}px`);
-      list.style.setProperty('--drop-w', `${Math.round(listRect.width)}px`);
+      list.style.setProperty('--drop-w', `${Math.round(listRect.width - 88)}px`);
     },
     [books, clearDropMarker]
   );
@@ -239,7 +294,6 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
       for (let i = 0; i < books.length; i += 1) {
         const el = itemRefs.current.get(books[i].id);
         if (!el) continue;
-        // Layout midpoint (ignores in-flight transforms)
         const midpoint = el.offsetTop + el.offsetHeight / 2;
         if (pointerInList < midpoint) {
           target = i;
@@ -322,29 +376,46 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
       clearDropMarker();
       document.documentElement.classList.remove('bks-is-dragging');
 
-      const { id, sourceIndex, targetIndex } = state;
+      const { id, sourceIndex, targetIndex, activated } = state;
       dragRef.current = null;
       setDraggingId(null);
       setDragTranslateY(0);
 
-      if (commit) {
-        commitMove(sourceIndex, targetIndex);
-      } else {
-        const book = books[sourceIndex];
-        if (book) announce(`Cancelled reordering ${book.title}.`);
-        setActiveId(id);
+      if (activated) {
+        suppressClickIdRef.current = id;
+        window.setTimeout(() => {
+          if (suppressClickIdRef.current === id) {
+            suppressClickIdRef.current = null;
+          }
+        }, 120);
+
+        if (commit) {
+          commitMove(sourceIndex, targetIndex);
+        } else {
+          const book = books[sourceIndex];
+          if (book) announce(`Cancelled reordering ${book.title}.`);
+          setActiveId(id);
+        }
       }
     },
     [books, clearDropMarker, commitMove, stopAutoScroll, announce]
   );
 
-  // Global listeners while dragging (single pointer, Escape cancel, edge autoscroll)
+  // Global document pointer listeners for both handle drags and direct-spine drags
   useEffect(() => {
-    if (!draggingId) return;
-
     const handlePointerMove = (e: PointerEvent) => {
       const state = dragRef.current;
       if (!state || e.pointerId !== state.pointerId) return;
+
+      if (!state.activated) {
+        const dist = Math.hypot(e.clientX - state.startX, e.clientY - state.startY);
+        if (dist < 6) return;
+        state.activated = true;
+        document.documentElement.classList.add('bks-is-dragging');
+        setDraggingId(state.id);
+        setActiveId(state.id);
+      }
+
       state.currentY = e.clientY;
       const scrollDelta = window.scrollY - state.startScrollY;
       setDragTranslateY(e.clientY - state.startY + scrollDelta);
@@ -367,17 +438,33 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && dragRef.current?.activated) {
         e.preventDefault();
         endDrag(false);
       }
     };
 
-    // Edge auto-scroll loop
+    document.addEventListener('pointermove', handlePointerMove);
+    document.addEventListener('pointerup', handlePointerUp);
+    document.addEventListener('pointercancel', handlePointerCancel);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('pointermove', handlePointerMove);
+      document.removeEventListener('pointerup', handlePointerUp);
+      document.removeEventListener('pointercancel', handlePointerCancel);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [computeTargetIndex, updateDropMarker, endDrag]);
+
+  // Edge auto-scroll loop active only while a drag is live
+  useEffect(() => {
+    if (!draggingId) return;
+
     let lastTime = performance.now();
     const tick = (now: number) => {
       const state = dragRef.current;
-      if (!state) return;
+      if (!state || !state.activated) return;
       const dt = Math.min(48, now - lastTime) / 1000;
       lastTime = now;
 
@@ -407,47 +494,40 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
     };
     rafRef.current = requestAnimationFrame(tick);
 
-    document.addEventListener('pointermove', handlePointerMove);
-    document.addEventListener('pointerup', handlePointerUp);
-    document.addEventListener('pointercancel', handlePointerCancel);
-    document.addEventListener('keydown', handleKeyDown);
+    return stopAutoScroll;
+  }, [draggingId, computeTargetIndex, updateDropMarker, stopAutoScroll]);
 
-    return () => {
-      stopAutoScroll();
-      document.removeEventListener('pointermove', handlePointerMove);
-      document.removeEventListener('pointerup', handlePointerUp);
-      document.removeEventListener('pointercancel', handlePointerCancel);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [draggingId, computeTargetIndex, updateDropMarker, endDrag, stopAutoScroll]);
-
-  function handleHandlePointerDown(
-    e: React.PointerEvent<HTMLButtonElement>,
+  function startDrag(
+    e: React.PointerEvent<HTMLElement>,
     book: BookEntry,
-    index: number
+    index: number,
+    immediate: boolean
   ) {
     if (e.button !== 0 || dragRef.current) return;
-    e.preventDefault();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore if pointer capture is unavailable
+    if (immediate) {
+      e.preventDefault();
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture unavailable
+      }
+      document.documentElement.classList.add('bks-is-dragging');
+      setDraggingId(book.id);
+      setDragTranslateY(0);
+      setActiveId(book.id);
     }
 
     dragRef.current = {
       id: book.id,
       pointerId: e.pointerId,
+      startX: e.clientX,
       startY: e.clientY,
       startScrollY: window.scrollY,
       currentY: e.clientY,
       sourceIndex: index,
       targetIndex: index,
+      activated: immediate,
     };
-
-    document.documentElement.classList.add('bks-is-dragging');
-    setDraggingId(book.id);
-    setDragTranslateY(0);
-    setActiveId(book.id);
   }
 
   function handleStepMove(index: number, delta: -1 | 1, e: React.MouseEvent) {
@@ -456,6 +536,11 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
     if (target < 0 || target >= books.length) return;
     const insertIndex = delta === 1 ? index + 2 : index - 1;
     commitMove(index, insertIndex);
+  }
+
+  function handleMoveToTop(index: number) {
+    if (index <= 0) return;
+    commitMove(index, 0);
   }
 
   function handleHandleKeyDown(
@@ -473,8 +558,15 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
 
   const activeBook = allStackBooks.find((b) => b.id === activeId) ?? allStackBooks[0] ?? null;
   const activeIsReading = activeBook?.status === 'reading';
-  const activeWantIndex = activeBook && !activeIsReading ? books.findIndex((b) => b.id === activeBook.id) : -1;
+  const activeWantIndex =
+    activeBook && !activeIsReading ? books.findIndex((b) => b.id === activeBook.id) : -1;
   const totalCount = allStackBooks.length;
+
+  const topFivePages = useMemo(() => {
+    const slice = books.slice(0, 5);
+    const total = slice.reduce((acc, b) => acc + (b.page_count || 0), 0);
+    return { count: slice.length, pages: total };
+  }, [books]);
 
   return (
     <section className="bks-stack-layout" aria-label="Reading stack">
@@ -482,7 +574,7 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
         {liveMessage}
       </p>
 
-      {/* Left: Visual Book Stack */}
+      {/* Left: Physical Book Stack */}
       <div className="bks-stack-column">
         <div className="bks-stack-header">
           <div className="bks-stack-header-left">
@@ -492,15 +584,22 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                 : 'NEXT TO READ · TOP OF STACK'}
             </span>
             <span className="bks-stack-hint">
-              Drag a spine handle or use arrows to plan your reading order
+              Drag any spine to reorder · click to open details
             </span>
           </div>
-          <span className="bks-stack-count">
-            {totalCount} {totalCount === 1 ? 'BOOK' : 'BOOKS'}
-          </span>
+          <div className="bks-stack-header-right">
+            {topFivePages.pages > 0 && (
+              <span className="bks-stack-count">
+                NEXT {topFivePages.count} · {topFivePages.pages.toLocaleString()}P
+              </span>
+            )}
+            <span className="bks-stack-count">
+              {totalCount} {totalCount === 1 ? 'BOOK' : 'BOOKS'}
+            </span>
+          </div>
         </div>
 
-        {/* Currently Reading pinned at the very top of the stack */}
+        {/* Currently Reading pinned at the very top */}
         {readingBooks.length > 0 && (
           <ul className="bks-stack-reading-list" aria-label="Currently reading">
             {readingBooks.map((book) => {
@@ -516,10 +615,10 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                     isActive ? ' bks-stack-row--active' : ''
                   }`}
                   onMouseEnter={() => {
-                    if (!dragRef.current) setActiveId(book.id);
+                    if (!dragRef.current?.activated) setActiveId(book.id);
                   }}
                   onFocusCapture={() => {
-                    if (!dragRef.current) setActiveId(book.id);
+                    if (!dragRef.current?.activated) setActiveId(book.id);
                   }}
                 >
                   <div className="bks-stack-rail">
@@ -537,12 +636,15 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                       tabIndex={0}
                       className={`bks-spine bks-spine--${style.band || 'minimal'}${
                         geo.isSlim ? ' bks-spine--slim' : ''
-                      }${geo.isThick ? ' bks-spine--thick' : ''}`}
+                      }${geo.isThick ? ' bks-spine--thick' : ''}${
+                        geo.isHardcover ? ' bks-spine--hardcover' : ''
+                      }`}
                       style={
                         {
                           '--spine-bg': style.bg,
                           '--spine-text': style.text,
                           '--spine-accent': style.accent || style.text,
+                          '--title-scale': geo.titleScale,
                           height: `${geo.heightPx}px`,
                           maxWidth: `${geo.widthPx}px`,
                         } as React.CSSProperties
@@ -558,12 +660,7 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                     >
                       <span className="bks-spine-crease bks-spine-crease--l" aria-hidden="true" />
                       <span className="bks-spine-crease bks-spine-crease--r" aria-hidden="true" />
-                      <div className="bks-spine-content">
-                        <span className="bks-spine-author">{getShortAuthor(book.author)}</span>
-                        <span className={`bks-spine-title ${getFontClass(style.font)}`}>
-                          {book.title}
-                        </span>
-                      </div>
+                      {renderSpineContent(book, style, geo)}
                       <div className="bks-spine-tail">{renderPublisherMark(style)}</div>
                     </div>
                   </div>
@@ -602,13 +699,13 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                     : undefined
                 }
                 onMouseEnter={() => {
-                  if (!dragRef.current) setActiveId(book.id);
+                  if (!dragRef.current?.activated) setActiveId(book.id);
                 }}
                 onFocusCapture={() => {
-                  if (!dragRef.current) setActiveId(book.id);
+                  if (!dragRef.current?.activated) setActiveId(book.id);
                 }}
               >
-                {/* Rank & Drag Handle outside the spine */}
+                {/* Compact Rank & Keyboard Handle tucked close to stack */}
                 <div className="bks-stack-rail">
                   <span
                     className={`bks-stack-rank${index === 0 ? ' bks-stack-rank--next' : ''}`}
@@ -620,14 +717,14 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                     type="button"
                     className="bks-stack-handle"
                     aria-label={`Reorder ${book.title}, position ${index + 1} of ${books.length}. Press Up or Down arrow to move.`}
-                    onPointerDown={(e) => handleHandlePointerDown(e, book, index)}
+                    onPointerDown={(e) => startDrag(e, book, index, true)}
                     onKeyDown={(e) => handleHandleKeyDown(e, index)}
                   >
-                    <GripVertical size={15} strokeWidth={1.75} />
+                    <GripVertical size={13} strokeWidth={1.75} />
                   </button>
                 </div>
 
-                {/* Edition-Matched Horizontal Book Spine */}
+                {/* Edition-Matched Horizontal Book Spine (directly draggable!) */}
                 <div
                   className="bks-spine-slot"
                   style={{ '--spine-offset': `${geo.offsetPx}px` } as React.CSSProperties}
@@ -635,19 +732,26 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                   <div
                     role="button"
                     tabIndex={0}
-                    className={`bks-spine bks-spine--${style.band || 'minimal'}${
+                    className={`bks-spine bks-spine--draggable bks-spine--${style.band || 'minimal'}${
                       geo.isSlim ? ' bks-spine--slim' : ''
-                    }${geo.isThick ? ' bks-spine--thick' : ''}`}
+                    }${geo.isThick ? ' bks-spine--thick' : ''}${
+                      geo.isHardcover ? ' bks-spine--hardcover' : ''
+                    }`}
                     style={
                       {
                         '--spine-bg': style.bg,
                         '--spine-text': style.text,
                         '--spine-accent': style.accent || style.text,
+                        '--title-scale': geo.titleScale,
                         height: `${geo.heightPx}px`,
                         maxWidth: `${geo.widthPx}px`,
                       } as React.CSSProperties
                     }
-                    onClick={() => onSelect(book)}
+                    onPointerDown={(e) => startDrag(e, book, index, false)}
+                    onClick={() => {
+                      if (suppressClickIdRef.current === book.id) return;
+                      onSelect(book);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -658,19 +762,12 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                   >
                     <span className="bks-spine-crease bks-spine-crease--l" aria-hidden="true" />
                     <span className="bks-spine-crease bks-spine-crease--r" aria-hidden="true" />
-
-                    <div className="bks-spine-content">
-                      <span className="bks-spine-author">{getShortAuthor(book.author)}</span>
-                      <span className={`bks-spine-title ${getFontClass(style.font)}`}>
-                        {book.title}
-                      </span>
-                    </div>
-
+                    {renderSpineContent(book, style, geo)}
                     <div className="bks-spine-tail">{renderPublisherMark(style)}</div>
                   </div>
                 </div>
 
-                {/* Subtle Up/Down Stepper Controls */}
+                {/* Subtle Hover/Focus Steppers */}
                 <div className="bks-stack-steppers" aria-label={`Move ${book.title}`}>
                   <button
                     type="button"
@@ -741,6 +838,17 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                 <p className="bks-stack-preview-year">{activeBook.publish_year}</p>
               ) : null}
             </div>
+
+            {!activeIsReading && activeWantIndex > 0 && (
+              <button
+                type="button"
+                className="bks-stack-top-btn"
+                onClick={() => handleMoveToTop(activeWantIndex)}
+              >
+                <ArrowUpToLine size={13} strokeWidth={1.75} />
+                <span>Move to Top (#01)</span>
+              </button>
+            )}
           </div>
         </aside>
       )}
