@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   type BookEntry,
+  type BookOwnership,
   type BookStatus,
 } from './types/book';
 import { SAMPLE_BOOKS } from './data/sampleBooks';
@@ -44,6 +45,7 @@ export interface BooksAppProps {
 }
 
 type StatusFilter = 'all' | BookStatus | 'stats';
+type OwnershipFilter = 'all' | BookOwnership;
 type ViewMode = 'grid' | 'index' | 'stack';
 type SortBy = 'publish_year' | 'date_finished';
 
@@ -63,6 +65,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
 
   // Filters & view state
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [ownershipFilter, setOwnershipFilter] = useState<OwnershipFilter>('all');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<SortBy>('publish_year');
@@ -172,12 +175,23 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
     return counts;
   }, [books]);
 
+  const ownershipCounts = useMemo(() => {
+    let owned = 0;
+    let wantToOwn = 0;
+    for (const b of books) {
+      if (b.ownership === 'owned') owned += 1;
+      else if (b.ownership === 'want_to_own') wantToOwn += 1;
+    }
+    return { owned, wantToOwn };
+  }, [books]);
+
   const filteredBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
     return books
       .filter((book) => {
         if (statusFilter !== 'all' && book.status !== statusFilter) return false;
+        if (ownershipFilter !== 'all' && book.ownership !== ownershipFilter) return false;
         if (favoritesOnly && !book.favorite) return false;
         if (yearFilter !== 'all') {
           if (!book.date_finished || !book.date_finished.startsWith(yearFilter)) {
@@ -213,7 +227,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
         if (yearA !== yearB) return yearB - yearA;
         return a.title.localeCompare(b.title);
       });
-  }, [books, statusFilter, favoritesOnly, yearFilter, sortBy, searchQuery]);
+  }, [books, statusFilter, ownershipFilter, favoritesOnly, yearFilter, sortBy, searchQuery]);
 
   const readingStackBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -221,6 +235,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
     return books
       .filter((book) => {
         if (book.status !== 'reading') return false;
+        if (ownershipFilter !== 'all' && book.ownership !== ownershipFilter) return false;
         if (favoritesOnly && !book.favorite) return false;
         if (q) {
           const haystack = [book.title, book.author, book.notes, book.quotes]
@@ -231,7 +246,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
         return true;
       })
       .sort((a, b) => a.title.localeCompare(b.title));
-  }, [books, favoritesOnly, searchQuery]);
+  }, [books, ownershipFilter, favoritesOnly, searchQuery]);
 
   const wantStackBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -239,6 +254,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
     return books
       .filter((book) => {
         if (book.status !== 'want') return false;
+        if (ownershipFilter !== 'all' && book.ownership !== ownershipFilter) return false;
         if (favoritesOnly && !book.favorite) return false;
         if (q) {
           const haystack = [book.title, book.author, book.notes, book.quotes]
@@ -257,7 +273,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
         if (yearA !== yearB) return yearB - yearA;
         return a.title.localeCompare(b.title);
       });
-  }, [books, favoritesOnly, searchQuery]);
+  }, [books, ownershipFilter, favoritesOnly, searchQuery]);
 
   async function handleReorderWantStack(orderedVisibleIds: string[]) {
     setSyncError(null);
@@ -381,6 +397,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
 
   function clearAllFilters() {
     setStatusFilter('all');
+    setOwnershipFilter('all');
     setFavoritesOnly(false);
     setYearFilter('all');
     setSearchQuery('');
@@ -388,6 +405,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
 
   const hasActiveFilters =
     statusFilter !== 'all' ||
+    ownershipFilter !== 'all' ||
     favoritesOnly ||
     yearFilter !== 'all' ||
     searchQuery.trim().length > 0;
@@ -537,6 +555,21 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
                 <Star size={12} fill={favoritesOnly ? 'currentColor' : 'none'} strokeWidth={1.75} />
                 <span>Favorites</span>
               </button>
+
+              <select
+                className="bks-year-select"
+                value={ownershipFilter}
+                onChange={(e) => setOwnershipFilter(e.target.value as OwnershipFilter)}
+                aria-label="Filter by ownership"
+              >
+                <option value="all">All Copies</option>
+                <option value="owned">
+                  Owned{ownershipCounts.owned > 0 ? ` (${ownershipCounts.owned})` : ''}
+                </option>
+                <option value="want_to_own">
+                  Want to Own{ownershipCounts.wantToOwn > 0 ? ` (${ownershipCounts.wantToOwn})` : ''}
+                </option>
+              </select>
 
               {(statusFilter === 'read' || statusFilter === 'all') && viewMode !== 'stack' && (
                 <select

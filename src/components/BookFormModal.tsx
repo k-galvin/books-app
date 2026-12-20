@@ -2,9 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Search, Upload, X } from 'lucide-react';
 import {
   FORMAT_LABELS,
+  OWNERSHIP_LABELS,
   STATUS_LABELS,
   type BookEntry,
   type BookFormat,
+  type BookOwnership,
   type BookSearchResult,
   type BookStatus,
 } from '../types/book';
@@ -23,6 +25,11 @@ interface BookFormModalProps {
 
 const FORMATS: BookFormat[] = ['print', 'ebook', 'audio'];
 const STATUSES: BookStatus[] = ['want', 'reading', 'read'];
+const OWNERSHIP_OPTIONS: Array<{ value: BookOwnership | null; label: string }> = [
+  { value: null, label: 'Library / None' },
+  { value: 'want_to_own', label: OWNERSHIP_LABELS.want_to_own },
+  { value: 'owned', label: OWNERSHIP_LABELS.owned },
+];
 
 function generateBookId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -63,6 +70,7 @@ export const BookFormModal: React.FC<BookFormModalProps> = ({
   const [dateStarted, setDateStarted] = useState(initialBook?.date_started ?? '');
   const [dateFinished, setDateFinished] = useState(initialBook?.date_finished ?? '');
   const [favorite, setFavorite] = useState(initialBook?.favorite ?? false);
+  const [ownership, setOwnership] = useState<BookOwnership | null>(initialBook?.ownership ?? null);
   const [notes, setNotes] = useState(initialBook?.notes ?? '');
   const [quotes, setQuotes] = useState(initialBook?.quotes ?? '');
 
@@ -200,6 +208,7 @@ export const BookFormModal: React.FC<BookFormModalProps> = ({
       date_started: dateStarted.trim() || null,
       date_finished: dateFinished.trim() || null,
       favorite,
+      ownership,
       notes: notes.trim(),
       quotes: quotes.trim(),
       created_at: initialBook?.created_at || now,
@@ -451,6 +460,23 @@ export const BookFormModal: React.FC<BookFormModalProps> = ({
                     </button>
                   ))}
                 </div>
+              </div>
+            </div>
+
+            {/* Ownership */}
+            <div className="bks-field">
+              <span className="bks-field-label">Copy Ownership</span>
+              <div className="bks-status-switcher">
+                {OWNERSHIP_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value ?? 'none'}
+                    type="button"
+                    className={`bks-seg-btn${ownership === opt.value ? ' bks-seg-btn--active' : ''}`}
+                    onClick={() => setOwnership(opt.value)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             </div>
 

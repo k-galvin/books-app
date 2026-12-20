@@ -2874,6 +2874,37 @@
       color: t.$cobalt;
     }
   }
+
+  /* ---------- Copy Ownership Tag ---------- */
+  .bks-ownership-tag {
+    display: inline-block;
+    font-family: t.$font-mono;
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    &--owned {
+      color: t.$ink;
+      background-color: t.$surface;
+      border: 1px solid t.$hairline-strong;
+    }
+
+    &--want_to_own {
+      color: t.$cobalt;
+      background-color: t.$cobalt-tint;
+      border: 1px solid rgba(0, 71, 171, 0.25);
+    }
+  }
+
+  .bks-index-table .bks-ownership-tag {
+    margin-left: 8px;
+    vertical-align: middle;
+  }
 }
 
 html.bks-is-dragging,

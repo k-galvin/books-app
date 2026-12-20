@@ -1,5 +1,6 @@
 export type BookFormat = 'print' | 'ebook' | 'audio';
 export type BookStatus = 'want' | 'reading' | 'read';
+export type BookOwnership = 'owned' | 'want_to_own';
 
 export type SpineBandStyle =
   | 'penguin-black'
@@ -37,6 +38,7 @@ export interface BookEntry {
   date_started: string | null; // YYYY-MM-DD
   date_finished: string | null; // YYYY-MM-DD
   favorite: boolean;
+  ownership?: BookOwnership | null;
   notes: string;
   quotes: string;
   want_order?: number | null;
@@ -65,4 +67,9 @@ export const STATUS_LABELS: Record<BookStatus, string> = {
   reading: 'Reading',
   want: 'Want to Read',
   read: 'Read',
+};
+
+export const OWNERSHIP_LABELS: Record<BookOwnership, string> = {
+  owned: 'Owned',
+  want_to_own: 'Want to Own',
 };

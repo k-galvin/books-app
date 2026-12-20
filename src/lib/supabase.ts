@@ -1,5 +1,5 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
-import type { BookEntry, BookFormat, BookSpineStyle, BookStatus } from '../types/book';
+import type { BookEntry, BookFormat, BookOwnership, BookSpineStyle, BookStatus } from '../types/book';
 
 const DEFAULT_SUPABASE_URL = 'https://oaqzbymmhusbhvscfcrp.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_Y8hY9if-e5PdwcmCKALzsQ_bzUpYVHp';
@@ -88,6 +88,11 @@ function normalizeStatus(val: unknown): BookStatus {
   return 'want';
 }
 
+function normalizeOwnership(val: unknown): BookOwnership | null {
+  if (val === 'owned' || val === 'want_to_own') return val;
+  return null;
+}
+
 function sanitizeCoverUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   const trimmed = url.trim();
@@ -130,6 +135,7 @@ function mapRowToBook(row: Record<string, any>): BookEntry {
     date_started: row.date_started ? String(row.date_started) : null,
     date_finished: row.date_finished ? String(row.date_finished) : null,
     favorite: !!row.favorite,
+    ownership: normalizeOwnership(row.ownership),
     notes: typeof row.notes === 'string' ? row.notes : '',
     quotes: typeof row.quotes === 'string' ? row.quotes : '',
     want_order:
@@ -156,6 +162,7 @@ function mapBookToRow(book: BookEntry, userId: string): Record<string, unknown> 
     date_started: book.date_started || null,
     date_finished: book.date_finished || null,
     favorite: !!book.favorite,
+    ownership: book.ownership ?? null,
     notes: book.notes || '',
     quotes: book.quotes || '',
     want_order: book.want_order ?? null,

@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Pencil, Star, Trash2, X } from 'lucide-react';
 import {
   FORMAT_LABELS,
+  OWNERSHIP_LABELS,
   STATUS_LABELS,
   type BookEntry,
+  type BookOwnership,
   type BookStatus,
 } from '../types/book';
 import { BookCover } from './BookCover';
@@ -18,6 +20,11 @@ interface BookDetailModalProps {
 }
 
 const STATUSES: BookStatus[] = ['want', 'reading', 'read'];
+const OWNERSHIP_OPTIONS: Array<{ value: BookOwnership | null; label: string }> = [
+  { value: null, label: 'Library / None' },
+  { value: 'want_to_own', label: OWNERSHIP_LABELS.want_to_own },
+  { value: 'owned', label: OWNERSHIP_LABELS.owned },
+];
 
 function formatDisplayDate(iso: string | null): string {
   if (!iso) return '—';
@@ -84,6 +91,15 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
     onQuickUpdate({
       ...book,
       favorite: !book.favorite,
+      updated_at: new Date().toISOString(),
+    });
+  }
+
+  function handleOwnershipChange(nextOwnership: BookOwnership | null) {
+    if ((book.ownership ?? null) === nextOwnership) return;
+    onQuickUpdate({
+      ...book,
+      ownership: nextOwnership,
       updated_at: new Date().toISOString(),
     });
   }
@@ -176,6 +192,22 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
                       onClick={() => handleStatusChange(st)}
                     >
                       {STATUS_LABELS[st]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bks-detail-section">
+                <span className="bks-field-label">Copy Ownership</span>
+                <div className="bks-status-switcher" role="group" aria-label="Copy ownership">
+                  {OWNERSHIP_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value ?? 'none'}
+                      type="button"
+                      className={`bks-seg-btn${(book.ownership ?? null) === opt.value ? ' bks-seg-btn--active' : ''}`}
+                      onClick={() => handleOwnershipChange(opt.value)}
+                    >
+                      {opt.label}
                     </button>
                   ))}
                 </div>

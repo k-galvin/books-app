@@ -1,6 +1,6 @@
 import React from 'react';
 import { Star } from 'lucide-react';
-import { FORMAT_LABELS, STATUS_LABELS, type BookEntry } from '../types/book';
+import { FORMAT_LABELS, OWNERSHIP_LABELS, STATUS_LABELS, type BookEntry } from '../types/book';
 import { StarRating } from './StarRating';
 
 interface BookIndexTableProps {
@@ -59,6 +59,11 @@ export const BookIndexTable: React.FC<BookIndexTableProps> = ({
                   <span className="bks-index-title">{book.title}</span>
                   {book.publish_year && (
                     <span className="bks-index-pubyear">{book.publish_year}</span>
+                  )}
+                  {book.ownership && (
+                    <span className={`bks-ownership-tag bks-ownership-tag--${book.ownership}`}>
+                      {OWNERSHIP_LABELS[book.ownership]}
+                    </span>
                   )}
                 </td>
                 <td className="bks-col-author">
