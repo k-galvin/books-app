@@ -266,13 +266,7 @@ export const BookStatsView: React.FC<BookStatsViewProps> = ({ books, onSelect })
       {/* 1. Published Year vs. Read Year */}
       <section className="bks-stat-card" aria-label="Published Year vs. Read Year">
         <div className="bks-stat-header">
-          <div>
-            <span className="bks-stat-overline">01 · READING ARCHIVE TIMELINE</span>
-            <h2 className="bks-stat-title">Published Year vs. Read Year</h2>
-            <p className="bks-stat-sub">
-              Each dot is a book you&apos;ve read. Hover for its cover; click to open details.
-            </p>
-          </div>
+          <h2 className="bks-stat-title">Published Year vs. Read Year</h2>
           <div className="bks-stat-toggles">
             <button
               type="button"
@@ -446,13 +440,7 @@ export const BookStatsView: React.FC<BookStatsViewProps> = ({ books, onSelect })
       {authorTimelines.rows.length > 0 && (
         <section className="bks-stat-card" aria-label="Author Deep-Dives">
           <div className="bks-stat-header">
-            <div>
-              <span className="bks-stat-overline">02 · AUTHOR DEEP-DIVES</span>
-              <h2 className="bks-stat-title">Authors You&apos;ve Read 3+ Times</h2>
-              <p className="bks-stat-sub">
-                Each dot marks when you finished a book by that author — cobalt dots are 5★ reads.
-              </p>
-            </div>
+            <h2 className="bks-stat-title">Authors You&apos;ve Read 3+ Times</h2>
             <span className="bks-stack-count">
               {authorTimelines.rows.length} AUTHORS
             </span>
@@ -528,13 +516,7 @@ export const BookStatsView: React.FC<BookStatsViewProps> = ({ books, onSelect })
       {lengthByRating.buckets.length > 0 && (
         <section className="bks-stat-card" aria-label="Book Length vs. Rating">
           <div className="bks-stat-header">
-            <div>
-              <span className="bks-stat-overline">03 · PAGE-COUNT SWEET SPOT</span>
-              <h2 className="bks-stat-title">Book Length vs. Rating</h2>
-              <p className="bks-stat-sub">
-                Distribution of page counts by rating, with the median length marked per tier.
-              </p>
-            </div>
+            <h2 className="bks-stat-title">Book Length vs. Rating</h2>
           </div>
 
           <div className="bks-length-chart">
@@ -612,13 +594,7 @@ export const BookStatsView: React.FC<BookStatsViewProps> = ({ books, onSelect })
       {seasonalCadence.years.length > 0 && (
         <section className="bks-stat-card" aria-label="Seasonal Reading Cadence">
           <div className="bks-stat-header">
-            <div>
-              <span className="bks-stat-overline">04 · SEASONAL RHYTHM</span>
-              <h2 className="bks-stat-title">Reading Cadence by Month</h2>
-              <p className="bks-stat-sub">
-                Years with exact finish dates — each dot is a finished book.
-              </p>
-            </div>
+            <h2 className="bks-stat-title">Reading Cadence by Month</h2>
             <div className="bks-stat-toggles">
               <button
                 type="button"
