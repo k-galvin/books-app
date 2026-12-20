@@ -11,9 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import {
-  FORMAT_LABELS,
   type BookEntry,
-  type BookFormat,
   type BookStatus,
 } from './types/book';
 import { SAMPLE_BOOKS } from './data/sampleBooks';
@@ -45,7 +43,6 @@ export interface BooksAppProps {
 }
 
 type StatusFilter = 'all' | BookStatus;
-type FormatFilter = 'all' | BookFormat;
 type ViewMode = 'grid' | 'index' | 'stack';
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
@@ -53,13 +50,6 @@ const STATUS_TABS: { key: StatusFilter; label: string }[] = [
   { key: 'reading', label: 'Reading' },
   { key: 'want', label: 'Want to Read' },
   { key: 'read', label: 'Read' },
-];
-
-const FORMAT_OPTIONS: { key: FormatFilter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'print', label: FORMAT_LABELS.print },
-  { key: 'ebook', label: FORMAT_LABELS.ebook },
-  { key: 'audio', label: FORMAT_LABELS.audio },
 ];
 
 export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
@@ -70,7 +60,6 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
 
   // Filters & view state
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [formatFilter, setFormatFilter] = useState<FormatFilter>('all');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -184,7 +173,6 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
     return books
       .filter((book) => {
         if (statusFilter !== 'all' && book.status !== statusFilter) return false;
-        if (formatFilter !== 'all' && book.format !== formatFilter) return false;
         if (favoritesOnly && !book.favorite) return false;
         if (yearFilter !== 'all') {
           if (!book.date_finished || !book.date_finished.startsWith(yearFilter)) {
@@ -211,7 +199,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
         if (yearA !== yearB) return yearB - yearA;
         return a.title.localeCompare(b.title);
       });
-  }, [books, statusFilter, formatFilter, favoritesOnly, yearFilter, searchQuery]);
+  }, [books, statusFilter, favoritesOnly, yearFilter, searchQuery]);
 
   const wantStackBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -219,7 +207,6 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
     return books
       .filter((book) => {
         if (book.status !== 'want') return false;
-        if (formatFilter !== 'all' && book.format !== formatFilter) return false;
         if (favoritesOnly && !book.favorite) return false;
         if (q) {
           const haystack = [book.title, book.author, book.notes, book.quotes]
@@ -238,7 +225,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
         if (yearA !== yearB) return yearB - yearA;
         return a.title.localeCompare(b.title);
       });
-  }, [books, formatFilter, favoritesOnly, searchQuery]);
+  }, [books, favoritesOnly, searchQuery]);
 
   async function handleReorderWantStack(orderedVisibleIds: string[]) {
     setSyncError(null);
@@ -362,7 +349,6 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
 
   function clearAllFilters() {
     setStatusFilter('all');
-    setFormatFilter('all');
     setFavoritesOnly(false);
     setYearFilter('all');
     setSearchQuery('');
@@ -370,7 +356,6 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
 
   const hasActiveFilters =
     statusFilter !== 'all' ||
-    formatFilter !== 'all' ||
     favoritesOnly ||
     yearFilter !== 'all' ||
     searchQuery.trim().length > 0;
@@ -479,7 +464,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
             </div>
           </div>
 
-          {/* Search, Format Filter, Favorites, Year Filter */}
+          {/* Search, Favorites, Year Filter */}
           <div className="bks-controls-row bks-controls-row--filters">
             <div className="bks-search-wrap">
               <Search size={14} className="bks-search-icon" />
@@ -504,19 +489,6 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
             </div>
 
             <div className="bks-filter-group">
-              <div className="bks-format-pills" role="group" aria-label="Format filter">
-                {FORMAT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    className={`bks-pill${formatFilter === opt.key ? ' bks-pill--active' : ''}`}
-                    onClick={() => setFormatFilter(opt.key)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-
               <button
                 type="button"
                 className={`bks-pill bks-pill--fav${favoritesOnly ? ' bks-pill--active' : ''}`}
