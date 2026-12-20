@@ -47,7 +47,7 @@ export interface BooksAppProps {
 type StatusFilter = 'all' | BookStatus | 'stats';
 type OwnershipFilter = 'all' | BookOwnership;
 type ViewMode = 'grid' | 'index' | 'stack';
-type SortBy = 'publish_year' | 'date_finished';
+type SortBy = 'publish_year' | 'date_finished' | 'rating';
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -212,6 +212,11 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
           const rankA = a.status === 'reading' ? 0 : 1;
           const rankB = b.status === 'reading' ? 0 : 1;
           if (rankA !== rankB) return rankA - rankB;
+        }
+        if (sortBy === 'rating' && (statusFilter === 'read' || statusFilter === 'all')) {
+          const ratingA = a.rating ?? -1;
+          const ratingB = b.rating ?? -1;
+          if (ratingA !== ratingB) return ratingB - ratingA;
         }
         if (sortBy === 'date_finished' && (statusFilter === 'read' || statusFilter === 'all')) {
           const dateA = a.date_finished || '';
@@ -580,6 +585,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
                 >
                   <option value="publish_year">Sort: Publish Year</option>
                   <option value="date_finished">Sort: Date Read</option>
+                  <option value="rating">Sort: Rating</option>
                 </select>
               )}
 
