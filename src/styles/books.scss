@@ -2305,6 +2305,564 @@
       outline: none;
     }
   }
+
+  /* ---------- Stats Visualizations Page ---------- */
+  .bks-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding-bottom: 48px;
+  }
+
+  .bks-stat-card {
+    border: 1px solid t.$hairline;
+    background-color: t.$canvas;
+    padding: 28px 28px 24px;
+
+    @media (max-width: 640px) {
+      padding: 20px 16px;
+    }
+  }
+
+  .bks-stat-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .bks-stat-overline {
+    display: block;
+    font-family: t.$font-mono;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: t.$cobalt;
+    margin-bottom: 6px;
+  }
+
+  .bks-stat-title {
+    margin: 0;
+    font-family: t.$font-serif;
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1.15;
+    color: t.$ink;
+  }
+
+  .bks-stat-sub {
+    margin: 5px 0 0;
+    font-size: 12.5px;
+    color: t.$muted;
+  }
+
+  .bks-stat-toggles {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* 1. Scatter Plot */
+  .bks-chart-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .bks-chart-svg {
+    display: block;
+    width: 100%;
+    min-width: 620px;
+    height: auto;
+  }
+
+  .bks-grid-line {
+    stroke: rgba(0, 0, 0, 0.06);
+    stroke-width: 1;
+
+    &--v {
+      stroke: rgba(0, 0, 0, 0.04);
+    }
+  }
+
+  .bks-want-divider {
+    stroke: rgba(0, 71, 171, 0.22);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+
+  .bks-diag-line {
+    stroke: rgba(0, 0, 0, 0.16);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+  }
+
+  .bks-axis-label {
+    font-family: t.$font-mono;
+    font-size: 10px;
+    fill: t.$muted-light;
+    letter-spacing: 0.04em;
+
+    &--accent {
+      fill: t.$cobalt;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+    }
+  }
+
+  .bks-dot {
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+
+    &--accent {
+      fill: t.$cobalt;
+      fill-opacity: 0.85;
+      stroke: t.$canvas;
+      stroke-width: 0.8;
+
+      &:hover {
+        fill-opacity: 1;
+        stroke: t.$ink;
+        stroke-width: 1.5;
+      }
+    }
+
+    &--muted {
+      fill: t.$ink;
+      fill-opacity: 0.28;
+      stroke: t.$canvas;
+      stroke-width: 0.6;
+
+      &:hover {
+        fill-opacity: 0.9;
+        stroke: t.$cobalt;
+        stroke-width: 1.5;
+      }
+    }
+
+    &--want {
+      fill: t.$canvas;
+      stroke: t.$cobalt;
+      stroke-width: 1.5;
+
+      &:hover {
+        fill: t.$cobalt;
+      }
+    }
+  }
+
+  .bks-stat-legend {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid t.$hairline;
+  }
+
+  .bks-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: t.$font-mono;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: t.$muted;
+  }
+
+  .bks-legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+
+    &--accent {
+      background-color: t.$cobalt;
+    }
+
+    &--muted {
+      background-color: rgba(26, 26, 26, 0.3);
+    }
+
+    &--want {
+      background-color: t.$canvas;
+      border: 1.5px solid t.$cobalt;
+    }
+  }
+
+  .bks-legend-dash {
+    width: 14px;
+    height: 0;
+    border-top: 1.5px dashed rgba(0, 0, 0, 0.3);
+    display: inline-block;
+  }
+
+  /* 2. Author Deep-Dives */
+  .bks-author-timelines {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .bks-author-axis-row,
+  .bks-author-row {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr) 36px;
+    align-items: center;
+    gap: 16px;
+
+    @media (max-width: 640px) {
+      grid-template-columns: 120px minmax(0, 1fr) 28px;
+      gap: 10px;
+    }
+  }
+
+  .bks-author-axis-row {
+    height: 18px;
+    margin-bottom: 4px;
+  }
+
+  .bks-author-track-axis {
+    position: relative;
+    height: 100%;
+  }
+
+  .bks-author-axis-tick {
+    position: absolute;
+    transform: translateX(-50%);
+    font-family: t.$font-mono;
+    font-size: 9.5px;
+    color: t.$muted-light;
+  }
+
+  .bks-author-name-col {
+    font-size: 13px;
+    font-weight: 500;
+    color: t.$ink;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bks-author-count-col {
+    font-family: t.$font-mono;
+    font-size: 11px;
+    color: t.$muted-light;
+    text-align: right;
+  }
+
+  .bks-author-track {
+    position: relative;
+    height: 24px;
+    display: flex;
+    align-items: center;
+  }
+
+  .bks-author-rail {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background-color: t.$hairline;
+  }
+
+  .bks-author-span {
+    position: absolute;
+    height: 2px;
+    background-color: rgba(0, 71, 171, 0.2);
+  }
+
+  .bks-author-dot {
+    position: absolute;
+    transform: translateX(-50%);
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.5px solid t.$canvas;
+    background-color: rgba(26, 26, 26, 0.42);
+    cursor: pointer;
+    transition: transform 0.12s ease, background-color 0.12s ease;
+
+    &--accent {
+      background-color: t.$cobalt;
+      width: 10px;
+      height: 10px;
+      z-index: 2;
+    }
+
+    &:hover,
+    &:focus-visible {
+      transform: translateX(-50%) scale(1.45);
+      z-index: 5;
+      outline: none;
+    }
+  }
+
+  /* 3. Length vs. Rating Beeswarm */
+  .bks-length-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .bks-length-row,
+  .bks-length-axis-row {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+
+  .bks-length-label-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .bks-length-rating {
+    font-family: t.$font-mono;
+    font-size: 12px;
+    font-weight: 600;
+    color: t.$ink;
+  }
+
+  .bks-length-med {
+    font-family: t.$font-mono;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: t.$cobalt;
+  }
+
+  .bks-length-track {
+    position: relative;
+    height: 46px;
+    background-color: t.$surface;
+    border: 1px solid t.$hairline;
+  }
+
+  .bks-length-midline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background-color: t.$hairline;
+  }
+
+  .bks-length-median-tick {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    background-color: t.$cobalt;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .bks-length-dot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid t.$canvas;
+    background-color: rgba(26, 26, 26, 0.36);
+    cursor: pointer;
+    transition: transform 0.12s ease;
+
+    &--accent {
+      background-color: rgba(0, 71, 171, 0.78);
+    }
+
+    &:hover,
+    &:focus-visible {
+      transform: translate(-50%, -50%) scale(1.6);
+      z-index: 6;
+      outline: none;
+    }
+  }
+
+  .bks-length-axis {
+    position: relative;
+    height: 18px;
+  }
+
+  .bks-length-axis-tick {
+    position: absolute;
+    transform: translateX(-50%);
+    font-family: t.$font-mono;
+    font-size: 9.5px;
+    color: t.$muted-light;
+  }
+
+  /* 4. Seasonal Reading Cadence */
+  .bks-cadence-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-x: auto;
+  }
+
+  .bks-cadence-head,
+  .bks-cadence-row {
+    display: grid;
+    grid-template-columns: 52px repeat(12, minmax(46px, 1fr)) 54px;
+    align-items: stretch;
+    gap: 5px;
+    min-width: 680px;
+  }
+
+  .bks-cadence-month-label {
+    font-family: t.$font-mono;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: t.$muted-light;
+    text-align: center;
+    padding-bottom: 4px;
+  }
+
+  .bks-cadence-yr-col {
+    font-family: t.$font-mono;
+    font-size: 11px;
+    font-weight: 600;
+    color: t.$ink;
+    display: flex;
+    align-items: center;
+  }
+
+  .bks-cadence-total-col {
+    font-family: t.$font-mono;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: t.$muted;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .bks-cadence-cell {
+    min-height: 44px;
+    padding: 6px 4px;
+    border: 1px solid t.$hairline;
+    background-color: rgba(0, 71, 171, var(--cell-alpha, 0.04));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &--empty {
+      background-color: t.$surface;
+    }
+  }
+
+  .bks-cadence-dots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .bks-cadence-dot {
+    width: 7px;
+    height: 7px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background-color: rgba(26, 26, 26, 0.45);
+    cursor: pointer;
+    transition: transform 0.12s ease;
+
+    &--accent {
+      background-color: t.$cobalt;
+    }
+
+    &:hover,
+    &:focus-visible {
+      transform: scale(1.55);
+      outline: none;
+    }
+  }
+
+  .bks-cadence-pages-val {
+    font-family: t.$font-mono;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: t.$ink;
+  }
+
+  .bks-cadence-dash {
+    color: t.$muted-light;
+    opacity: 0.35;
+  }
+
+  /* Floating Editorial Tooltip */
+  .bks-stat-tooltip {
+    position: fixed;
+    z-index: 400;
+    pointer-events: none;
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 10px;
+    width: 244px;
+    padding: 10px;
+    background-color: t.$canvas;
+    border: 1px solid t.$hairline-strong;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.12);
+  }
+
+  .bks-stat-tooltip-cover {
+    width: 46px;
+  }
+
+  .bks-stat-tooltip-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .bks-stat-tooltip-title {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: t.$ink;
+  }
+
+  .bks-stat-tooltip-author {
+    font-family: t.$font-serif;
+    font-style: italic;
+    font-size: 14px;
+    color: t.$cobalt;
+  }
+
+  .bks-stat-tooltip-meta {
+    display: flex;
+    gap: 7px;
+    margin-top: 3px;
+    font-family: t.$font-mono;
+    font-size: 9.5px;
+    color: t.$muted;
+  }
+
+  .bks-stat-tooltip-date {
+    font-family: t.$font-mono;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: t.$muted-light;
+    margin-top: 2px;
+
+    &--accent {
+      color: t.$cobalt;
+    }
+  }
 }
 
 html.bks-is-dragging,

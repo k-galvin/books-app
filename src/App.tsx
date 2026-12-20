@@ -33,6 +33,7 @@ import {
 import { BookCard } from './components/BookCard';
 import { BookIndexTable } from './components/BookIndexTable';
 import { BookStackView } from './components/BookStackView';
+import { BookStatsView } from './components/BookStatsView';
 import { BookDetailModal } from './components/BookDetailModal';
 import { BookFormModal } from './components/BookFormModal';
 import { AuthModal } from './components/AuthModal';
@@ -42,7 +43,7 @@ export interface BooksAppProps {
   embedded?: boolean;
 }
 
-type StatusFilter = 'all' | BookStatus;
+type StatusFilter = 'all' | BookStatus | 'stats';
 type ViewMode = 'grid' | 'index' | 'stack';
 type SortBy = 'publish_year' | 'date_finished';
 
@@ -51,6 +52,7 @@ const STATUS_TABS: { key: StatusFilter; label: string }[] = [
   { key: 'reading', label: 'Reading' },
   { key: 'want', label: 'Want to Read' },
   { key: 'read', label: 'Read' },
+  { key: 'stats', label: 'Stats' },
 ];
 
 export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
@@ -162,6 +164,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
       reading: 0,
       want: 0,
       read: 0,
+      stats: 0,
     };
     for (const b of books) {
       counts[b.status] += 1;
@@ -451,11 +454,14 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
                   }}
                 >
                   <span>{tab.label}</span>
-                  <span className="bks-tab-count">{statusCounts[tab.key]}</span>
+                  {tab.key !== 'stats' && (
+                    <span className="bks-tab-count">{statusCounts[tab.key]}</span>
+                  )}
                 </button>
               ))}
             </nav>
 
+            {statusFilter !== 'stats' && (
             <div className="bks-view-toggle" role="group" aria-label="View mode">
               <button
                 type="button"
@@ -490,9 +496,11 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
                 </button>
               )}
             </div>
+            )}
           </div>
 
-          {/* Search, Favorites, Year Filter */}
+          {/* Search, Favorites, Year Filter (hidden on Stats page) */}
+          {statusFilter !== 'stats' && (
           <div className="bks-controls-row bks-controls-row--filters">
             <div className="bks-search-wrap">
               <Search size={14} className="bks-search-icon" />
@@ -557,6 +565,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
               )}
             </div>
           </div>
+          )}
         </section>
 
         {!isAuthenticated && !loading && (
@@ -581,6 +590,8 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
           <div className="bks-empty">
             <p className="bks-mono bks-muted">Loading library…</p>
           </div>
+        ) : statusFilter === 'stats' ? (
+          <BookStatsView books={books} onSelect={setViewingBook} />
         ) : filteredBooks.length === 0 ? (
           <div className="bks-empty">
             <h2 className="bks-empty-title">No books match your filters</h2>
