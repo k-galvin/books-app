@@ -2308,16 +2308,24 @@
 
   /* ---------- Stats Visualizations Page ---------- */
   .bks-stats {
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: stretch;
     padding-bottom: 48px;
+
+    @media (max-width: 1080px) {
+      grid-template-columns: 1fr;
+    }
   }
 
   .bks-stat-card {
     border: 1px solid t.$hairline;
     background-color: t.$canvas;
-    padding: 28px 28px 24px;
+    padding: 24px 24px 20px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 
     @media (max-width: 640px) {
       padding: 20px 16px;
@@ -2375,7 +2383,6 @@
   .bks-chart-svg {
     display: block;
     width: 100%;
-    min-width: 620px;
     height: auto;
   }
 
@@ -2511,13 +2518,13 @@
   .bks-author-axis-row,
   .bks-author-row {
     display: grid;
-    grid-template-columns: 168px minmax(0, 1fr) 36px;
+    grid-template-columns: 136px minmax(0, 1fr) 28px;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
 
     @media (max-width: 640px) {
-      grid-template-columns: 120px minmax(0, 1fr) 28px;
-      gap: 10px;
+      grid-template-columns: 112px minmax(0, 1fr) 24px;
+      gap: 8px;
     }
   }
 
@@ -2712,10 +2719,10 @@
   .bks-cadence-head,
   .bks-cadence-row {
     display: grid;
-    grid-template-columns: 52px repeat(12, minmax(46px, 1fr)) 54px;
+    grid-template-columns: 42px repeat(12, minmax(0, 1fr)) 44px;
     align-items: stretch;
-    gap: 5px;
-    min-width: 680px;
+    gap: 4px;
+    min-width: 440px;
   }
 
   .bks-cadence-month-label {
