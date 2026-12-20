@@ -216,13 +216,13 @@ export const BookStatsView: React.FC<BookStatsViewProps> = ({ books, onSelect })
     setTooltip(null);
   }
 
-  // Scatter SVG geometry
-  const scW = 920;
-  const scH = 410;
-  const padL = 52;
-  const padR = showWantColumn ? 92 : 24;
-  const padT = 18;
-  const padB = 34;
+  // Scatter SVG geometry (tall editorial ratio for crisp 2x2 card fit)
+  const scW = 640;
+  const scH = 440;
+  const padL = 44;
+  const padR = showWantColumn ? 72 : 18;
+  const padT = 16;
+  const padB = 28;
   const plotW = scW - padL - padR;
   const plotH = scH - padT - padB;
 
@@ -323,18 +323,20 @@ export const BookStatsView: React.FC<BookStatsViewProps> = ({ books, onSelect })
               );
             })}
 
-            {/* Vertical year ticks */}
-            {scXTicks.map((yr) => {
-              const x = scX(yr);
-              return (
-                <g key={yr}>
-                  <line x1={x} y1={padT} x2={x} y2={padT + plotH} className="bks-grid-line bks-grid-line--v" />
-                  <text x={x} y={scH - 10} textAnchor="middle" className="bks-axis-label">
-                    {yr}
-                  </text>
-                </g>
-              );
-            })}
+            {/* Vertical year ticks (every 2 years for crisp legibility in 2x2 grid) */}
+            {scXTicks
+              .filter((yr, idx) => idx % 2 === 0 || yr === scatterData.maxReadYr)
+              .map((yr) => {
+                const x = scX(yr);
+                return (
+                  <g key={yr}>
+                    <line x1={x} y1={padT} x2={x} y2={padT + plotH} className="bks-grid-line bks-grid-line--v" />
+                    <text x={x} y={scH - 8} textAnchor="middle" className="bks-axis-label">
+                      {yr}
+                    </text>
+                  </g>
+                );
+              })}
 
             {/* Diagonal contemporary line (published in year read) */}
             {diagEnd > diagStart && (
@@ -351,26 +353,26 @@ export const BookStatsView: React.FC<BookStatsViewProps> = ({ books, onSelect })
             {showWantColumn && (
               <g>
                 <line
-                  x1={padL + plotW + 18}
+                  x1={padL + plotW + 14}
                   y1={padT}
-                  x2={padL + plotW + 18}
+                  x2={padL + plotW + 14}
                   y2={padT + plotH}
                   className="bks-want-divider"
                 />
                 <text
-                  x={padL + plotW + 54}
-                  y={scH - 10}
+                  x={padL + plotW + 44}
+                  y={scH - 8}
                   textAnchor="middle"
                   className="bks-axis-label bks-axis-label--accent"
                 >
                   WANT
                 </text>
                 {scatterData.wantPts.map(({ book, py, jx }) => {
-                  const cx = padL + plotW + 54 + jx * 40;
+                  const cx = padL + plotW + 44 + jx * 32;
                   const cy = scY(py);
                   const r = sizeByPages
-                    ? 3.2 + Math.min(4.8, ((book.page_count || 200) / 550) * 4.8)
-                    : 4;
+                    ? 3.4 + Math.min(4.8, ((book.page_count || 200) / 550) * 4.8)
+                    : 4.2;
                   return (
                     <circle
                       key={book.id}
