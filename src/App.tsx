@@ -448,7 +448,9 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
                   className={`bks-tab${statusFilter === tab.key ? ' bks-tab--active' : ''}`}
                   onClick={() => {
                     setStatusFilter(tab.key);
-                    if (tab.key !== 'want' && tab.key !== 'reading' && viewMode === 'stack') {
+                    if (tab.key === 'want') {
+                      setViewMode('stack');
+                    } else if (tab.key !== 'reading' && viewMode === 'stack') {
                       setViewMode('grid');
                     }
                   }}
