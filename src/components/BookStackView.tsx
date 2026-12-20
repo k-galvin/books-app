@@ -9,6 +9,7 @@ import {
 import { BookCover } from './BookCover';
 
 interface BookStackViewProps {
+  readingBooks?: BookEntry[];
   books: BookEntry[];
   onReorder: (orderedIds: string[]) => void;
   onSelect: (book: BookEntry) => void;
@@ -38,6 +39,7 @@ function getFontClass(font?: BookSpineStyle['font']): string {
 }
 
 export const BookStackView: React.FC<BookStackViewProps> = ({
+  readingBooks = [],
   books,
   onReorder,
   onSelect,
@@ -48,27 +50,32 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
   const rafRef = useRef<number | null>(null);
   const announceTimerRef = useRef<number | null>(null);
 
+  const allStackBooks = React.useMemo(
+    () => [...readingBooks, ...books],
+    [readingBooks, books]
+  );
+
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragTranslateY, setDragTranslateY] = useState<number>(0);
-  const [activeId, setActiveId] = useState<string | null>(books[0]?.id ?? null);
+  const [activeId, setActiveId] = useState<string | null>(allStackBooks[0]?.id ?? null);
   const [liveMessage, setLiveMessage] = useState<string>('');
   const [extractedStyles, setExtractedStyles] = useState<Record<string, BookSpineStyle>>({});
 
   // Keep preview anchored to a valid book
   useEffect(() => {
-    if (books.length === 0) {
+    if (allStackBooks.length === 0) {
       setActiveId(null);
       return;
     }
-    if (!activeId || !books.some((b) => b.id === activeId)) {
-      setActiveId(books[0].id);
+    if (!activeId || !allStackBooks.some((b) => b.id === activeId)) {
+      setActiveId(allStackBooks[0].id);
     }
-  }, [books, activeId]);
+  }, [allStackBooks, activeId]);
 
   // Best-effort cover color extraction for any book missing explicit spine_style
   useEffect(() => {
     let cancelled = false;
-    const missing = books.filter(
+    const missing = allStackBooks.filter(
       (b) => !b.spine_style && b.cover_url && !extractedStyles[b.id]
     );
     if (missing.length === 0) return;
@@ -92,7 +99,7 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [books, extractedStyles]);
+  }, [allStackBooks, extractedStyles]);
 
   const announce = useCallback((message: string) => {
     if (announceTimerRef.current !== null) {
@@ -397,11 +404,13 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
     }
   }
 
-  const activeBook = books.find((b) => b.id === activeId) ?? books[0] ?? null;
-  const activeIndex = activeBook ? books.findIndex((b) => b.id === activeBook.id) : -1;
+  const activeBook = allStackBooks.find((b) => b.id === activeId) ?? allStackBooks[0] ?? null;
+  const activeIsReading = activeBook?.status === 'reading';
+  const activeWantIndex = activeBook && !activeIsReading ? books.findIndex((b) => b.id === activeBook.id) : -1;
+  const totalCount = allStackBooks.length;
 
   return (
-    <section className="bks-stack-layout" aria-label="Want to Read stack">
+    <section className="bks-stack-layout" aria-label="Reading stack">
       <p className="bks-visually-hidden" role="status" aria-live="polite">
         {liveMessage}
       </p>
@@ -411,16 +420,102 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
         <div className="bks-stack-header">
           <div className="bks-stack-header-left">
             <span className="bks-stack-overline bks-stack-overline--accent">
-              NEXT TO READ · TOP OF STACK
+              {readingBooks.length > 0
+                ? 'CURRENTLY READING & UP NEXT · TOP OF STACK'
+                : 'NEXT TO READ · TOP OF STACK'}
             </span>
             <span className="bks-stack-hint">
               Drag a spine handle or use arrows to plan your reading order
             </span>
           </div>
           <span className="bks-stack-count">
-            {books.length} {books.length === 1 ? 'BOOK' : 'BOOKS'}
+            {totalCount} {totalCount === 1 ? 'BOOK' : 'BOOKS'}
           </span>
         </div>
+
+        {/* Currently Reading pinned at the very top of the stack */}
+        {readingBooks.length > 0 && (
+          <ul className="bks-stack-reading-list" aria-label="Currently reading">
+            {readingBooks.map((book) => {
+              const style =
+                book.spine_style ?? extractedStyles[book.id] ?? getFallbackSpineStyle(book);
+              const geo = getSpineGeometry(book);
+              const isActive = activeBook?.id === book.id;
+
+              return (
+                <li
+                  key={book.id}
+                  className={`bks-stack-row bks-stack-row--reading${
+                    isActive ? ' bks-stack-row--active' : ''
+                  }`}
+                  onMouseEnter={() => {
+                    if (!dragRef.current) setActiveId(book.id);
+                  }}
+                  onFocusCapture={() => {
+                    if (!dragRef.current) setActiveId(book.id);
+                  }}
+                >
+                  <div className="bks-stack-rail">
+                    <span className="bks-stack-now-badge" title="Currently Reading">
+                      NOW
+                    </span>
+                  </div>
+
+                  <div
+                    className="bks-spine-slot"
+                    style={{
+                      paddingLeft: `${Math.max(0, geo.offsetPx + 6)}px`,
+                      paddingRight: `${Math.max(0, 6 - geo.offsetPx)}px`,
+                    }}
+                  >
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      className={`bks-spine bks-spine--${style.band || 'minimal'}`}
+                      style={
+                        {
+                          '--spine-bg': style.bg,
+                          '--spine-text': style.text,
+                          '--spine-accent': style.accent || style.text,
+                          height: `${geo.heightPx}px`,
+                          width: `${geo.widthPct}%`,
+                        } as React.CSSProperties
+                      }
+                      onClick={() => onSelect(book)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          onSelect(book);
+                        }
+                      }}
+                      aria-label={`Open currently reading: ${book.title} by ${book.author}`}
+                    >
+                      <span className="bks-spine-head-band" aria-hidden="true" />
+                      <div className="bks-spine-content">
+                        <span className="bks-spine-author">{book.author}</span>
+                        <span className={`bks-spine-title ${getFontClass(style.font)}`}>
+                          {book.title}
+                        </span>
+                      </div>
+                      <div className="bks-spine-tail">
+                        {book.page_count ? (
+                          <span className="bks-spine-pages">{book.page_count}p</span>
+                        ) : null}
+                        {style.imprint ? (
+                          <span className="bks-spine-imprint">{style.imprint}</span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bks-stack-reading-tag" aria-hidden="true">
+                    <span className="bks-reading-dot" />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
         <ol ref={listRef} className="bks-stack-list">
           {books.map((book, index) => {
@@ -563,9 +658,11 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
           <div className="bks-stack-preview-card">
             <div className="bks-stack-preview-meta-top">
               <span className="bks-stack-overline bks-stack-overline--accent">
-                {activeIndex === 0
-                  ? 'UP NEXT · #01'
-                  : `IN QUEUE · #${String(activeIndex + 1).padStart(2, '0')}`}
+                {activeIsReading
+                  ? 'CURRENTLY READING'
+                  : activeWantIndex === 0
+                    ? 'UP NEXT · #01'
+                    : `IN QUEUE · #${String(activeWantIndex + 1).padStart(2, '0')}`}
               </span>
               {activeBook.page_count ? (
                 <span className="bks-stack-overline">{activeBook.page_count} PAGES</span>

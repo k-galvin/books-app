@@ -201,6 +201,24 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
       });
   }, [books, statusFilter, favoritesOnly, yearFilter, searchQuery]);
 
+  const readingStackBooks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    return books
+      .filter((book) => {
+        if (book.status !== 'reading') return false;
+        if (favoritesOnly && !book.favorite) return false;
+        if (q) {
+          const haystack = [book.title, book.author, book.notes, book.quotes]
+            .join(' ')
+            .toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.title.localeCompare(b.title));
+  }, [books, favoritesOnly, searchQuery]);
+
   const wantStackBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
@@ -416,7 +434,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
                   className={`bks-tab${statusFilter === tab.key ? ' bks-tab--active' : ''}`}
                   onClick={() => {
                     setStatusFilter(tab.key);
-                    if (tab.key !== 'want' && viewMode === 'stack') {
+                    if (tab.key !== 'want' && tab.key !== 'reading' && viewMode === 'stack') {
                       setViewMode('grid');
                     }
                   }}
@@ -448,19 +466,18 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
                 <List size={15} strokeWidth={1.75} />
                 <span className="bks-view-label">Index</span>
               </button>
-              <button
-                type="button"
-                className={`bks-view-btn${viewMode === 'stack' ? ' bks-view-btn--active' : ''}`}
-                onClick={() => {
-                  setStatusFilter('want');
-                  setViewMode('stack');
-                }}
-                aria-label="Reading Stack"
-                title="Want to Read Stack"
-              >
-                <Layers size={15} strokeWidth={1.75} />
-                <span className="bks-view-label">Stack</span>
-              </button>
+              {(statusFilter === 'want' || statusFilter === 'reading') && (
+                <button
+                  type="button"
+                  className={`bks-view-btn${viewMode === 'stack' ? ' bks-view-btn--active' : ''}`}
+                  onClick={() => setViewMode('stack')}
+                  aria-label="Reading Stack"
+                  title="Reading Stack"
+                >
+                  <Layers size={15} strokeWidth={1.75} />
+                  <span className="bks-view-label">Stack</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -570,13 +587,13 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
             </div>
           </div>
         ) : viewMode === 'stack' ? (
-          wantStackBooks.length === 0 ? (
+          readingStackBooks.length === 0 && wantStackBooks.length === 0 ? (
             <div className="bks-empty">
               <h2 className="bks-empty-title">No books in your reading stack</h2>
               <p className="bks-empty-sub">
                 {hasActiveFilters
                   ? 'Try clearing a filter or broadening your search.'
-                  : 'Add books to Want to Read to plan your stack.'}
+                  : 'Add books to Reading or Want to Read to plan your stack.'}
               </p>
               <div className="bks-empty-actions">
                 {hasActiveFilters && (
@@ -592,6 +609,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
             </div>
           ) : (
             <BookStackView
+              readingBooks={readingStackBooks}
               books={wantStackBooks}
               onReorder={(ids) => void handleReorderWantStack(ids)}
               onSelect={setViewingBook}
