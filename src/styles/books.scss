@@ -1840,6 +1840,27 @@
       box-shadow: -4px 0 0 t.$cobalt;
     }
 
+    &--illustrated {
+      display: block;
+      padding: 0;
+      background-color: transparent;
+      border: none;
+      overflow: visible;
+      margin-top: -2px;
+
+      &:hover {
+        box-shadow: none;
+        filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.14));
+      }
+    }
+
+    .bks-spine-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+    }
+
     &:focus-visible {
       outline: 2px solid t.$cobalt;
       outline-offset: 2px;

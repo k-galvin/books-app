@@ -19,6 +19,7 @@ export interface BookSpineStyle {
   font?: 'serif' | 'sans' | 'italic' | 'mono';
   band?: SpineBandStyle;
   imprint?: string;
+  image_url?: string;
 }
 
 export interface BookEntry {

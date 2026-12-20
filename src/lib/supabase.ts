@@ -109,6 +109,7 @@ function normalizeSpineStyle(val: unknown): BookSpineStyle | null {
         : 'serif',
     band: typeof obj.band === 'string' ? (obj.band as BookSpineStyle['band']) : 'minimal',
     imprint: typeof obj.imprint === 'string' ? obj.imprint : undefined,
+    image_url: sanitizeCoverUrl(typeof obj.image_url === 'string' ? obj.image_url : null) ?? undefined,
   };
 }
 

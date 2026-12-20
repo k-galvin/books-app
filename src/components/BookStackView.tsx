@@ -616,20 +616,26 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                     <div
                       role="button"
                       tabIndex={0}
-                      className={`bks-spine bks-spine--${style.band || 'minimal'}${
-                        geo.isSlim ? ' bks-spine--slim' : ''
-                      }${geo.isThick ? ' bks-spine--thick' : ''}${
-                        geo.isHardcover ? ' bks-spine--hardcover' : ''
-                      }`}
+                      className={
+                        style.image_url
+                          ? 'bks-spine bks-spine--illustrated'
+                          : `bks-spine bks-spine--${style.band || 'minimal'}${
+                              geo.isSlim ? ' bks-spine--slim' : ''
+                            }${geo.isThick ? ' bks-spine--thick' : ''}${
+                              geo.isHardcover ? ' bks-spine--hardcover' : ''
+                            }`
+                      }
                       style={
-                        {
-                          '--spine-bg': style.bg,
-                          '--spine-text': style.text,
-                          '--spine-accent': style.accent || style.text,
-                          '--title-scale': geo.titleScale,
-                          height: `${geo.heightPx}px`,
-                          maxWidth: `${geo.widthPx}px`,
-                        } as React.CSSProperties
+                        style.image_url
+                          ? ({ maxWidth: `${geo.widthPx}px` } as React.CSSProperties)
+                          : ({
+                              '--spine-bg': style.bg,
+                              '--spine-text': style.text,
+                              '--spine-accent': style.accent || style.text,
+                              '--title-scale': geo.titleScale,
+                              height: `${geo.heightPx}px`,
+                              maxWidth: `${geo.widthPx}px`,
+                            } as React.CSSProperties)
                       }
                       onClick={() => onSelect(book)}
                       onKeyDown={(e) => {
@@ -640,8 +646,19 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                       }}
                       aria-label={`Open currently reading: ${book.title} by ${book.author}`}
                     >
-                      {renderSpineContent(book, style, geo)}
-                      <div className="bks-spine-tail">{renderPublisherMark(style)}</div>
+                      {style.image_url ? (
+                        <img
+                          src={style.image_url}
+                          alt={`${book.title} by ${book.author}`}
+                          className="bks-spine-img"
+                          draggable={false}
+                        />
+                      ) : (
+                        <>
+                          {renderSpineContent(book, style, geo)}
+                          <div className="bks-spine-tail">{renderPublisherMark(style)}</div>
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -712,20 +729,26 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                   <div
                     role="button"
                     tabIndex={0}
-                    className={`bks-spine bks-spine--draggable bks-spine--${style.band || 'minimal'}${
-                      geo.isSlim ? ' bks-spine--slim' : ''
-                    }${geo.isThick ? ' bks-spine--thick' : ''}${
-                      geo.isHardcover ? ' bks-spine--hardcover' : ''
-                    }`}
+                    className={
+                      style.image_url
+                        ? 'bks-spine bks-spine--draggable bks-spine--illustrated'
+                        : `bks-spine bks-spine--draggable bks-spine--${style.band || 'minimal'}${
+                            geo.isSlim ? ' bks-spine--slim' : ''
+                          }${geo.isThick ? ' bks-spine--thick' : ''}${
+                            geo.isHardcover ? ' bks-spine--hardcover' : ''
+                          }`
+                    }
                     style={
-                      {
-                        '--spine-bg': style.bg,
-                        '--spine-text': style.text,
-                        '--spine-accent': style.accent || style.text,
-                        '--title-scale': geo.titleScale,
-                        height: `${geo.heightPx}px`,
-                        maxWidth: `${geo.widthPx}px`,
-                      } as React.CSSProperties
+                      style.image_url
+                        ? ({ maxWidth: `${geo.widthPx}px` } as React.CSSProperties)
+                        : ({
+                            '--spine-bg': style.bg,
+                            '--spine-text': style.text,
+                            '--spine-accent': style.accent || style.text,
+                            '--title-scale': geo.titleScale,
+                            height: `${geo.heightPx}px`,
+                            maxWidth: `${geo.widthPx}px`,
+                          } as React.CSSProperties)
                     }
                     onPointerDown={(e) => startDrag(e, book, index, false)}
                     onClick={() => {
@@ -740,8 +763,19 @@ export const BookStackView: React.FC<BookStackViewProps> = ({
                     }}
                     aria-label={`Open ${book.title} by ${book.author}`}
                   >
-                    {renderSpineContent(book, style, geo)}
-                    <div className="bks-spine-tail">{renderPublisherMark(style)}</div>
+                    {style.image_url ? (
+                      <img
+                        src={style.image_url}
+                        alt={`${book.title} by ${book.author}`}
+                        className="bks-spine-img"
+                        draggable={false}
+                      />
+                    ) : (
+                      <>
+                        {renderSpineContent(book, style, geo)}
+                        <div className="bks-spine-tail">{renderPublisherMark(style)}</div>
+                      </>
+                    )}
                   </div>
                 </div>
 
