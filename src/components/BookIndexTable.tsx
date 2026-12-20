@@ -1,6 +1,6 @@
 import React from 'react';
 import { Star } from 'lucide-react';
-import { FORMAT_LABELS, OWNERSHIP_LABELS, STATUS_LABELS, type BookEntry } from '../types/book';
+import { OWNERSHIP_LABELS, STATUS_LABELS, type BookEntry } from '../types/book';
 import { StarRating } from './StarRating';
 
 interface BookIndexTableProps {
@@ -22,7 +22,7 @@ export const BookIndexTable: React.FC<BookIndexTableProps> = ({
             <th className="bks-col-fav" aria-label="Favorite" />
             <th className="bks-col-title">Title</th>
             <th className="bks-col-author">Author</th>
-            <th className="bks-col-format">Format</th>
+            <th className="bks-col-format">Copy</th>
             <th className="bks-col-year">Finished</th>
             <th className="bks-col-pages">Pages</th>
             <th className="bks-col-rating">Rating</th>
@@ -60,17 +60,18 @@ export const BookIndexTable: React.FC<BookIndexTableProps> = ({
                   {book.publish_year && (
                     <span className="bks-index-pubyear">{book.publish_year}</span>
                   )}
-                  {book.ownership && (
-                    <span className={`bks-ownership-tag bks-ownership-tag--${book.ownership}`}>
-                      {OWNERSHIP_LABELS[book.ownership]}
-                    </span>
-                  )}
                 </td>
                 <td className="bks-col-author">
                   <span className="bks-index-author">{book.author || '—'}</span>
                 </td>
                 <td className="bks-col-format">
-                  <span className="bks-mono">{FORMAT_LABELS[book.format]}</span>
+                  {book.ownership ? (
+                    <span className={`bks-ownership-tag bks-ownership-tag--${book.ownership}`}>
+                      {OWNERSHIP_LABELS[book.ownership]}
+                    </span>
+                  ) : (
+                    <span className="bks-mono bks-muted">—</span>
+                  )}
                 </td>
                 <td className="bks-col-year">
                   <span className="bks-mono">{finishedYear}</span>

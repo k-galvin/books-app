@@ -1,6 +1,6 @@
 import React from 'react';
 import { Star } from 'lucide-react';
-import { FORMAT_LABELS, OWNERSHIP_LABELS, STATUS_LABELS, type BookEntry } from '../types/book';
+import { OWNERSHIP_LABELS, STATUS_LABELS, type BookEntry } from '../types/book';
 import { BookCover } from './BookCover';
 import { StarRating } from './StarRating';
 
@@ -66,8 +66,6 @@ export const BookCard: React.FC<BookCardProps> = ({
                 <span>{book.page_count}p</span>
               </>
             ) : null}
-            <span className="bks-dot">·</span>
-            <span>{FORMAT_LABELS[book.format]}</span>
             {finishedYear && book.status === 'read' && (
               <>
                 <span className="bks-dot">·</span>

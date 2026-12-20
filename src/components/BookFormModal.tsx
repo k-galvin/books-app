@@ -1,11 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Search, Upload, X } from 'lucide-react';
 import {
-  FORMAT_LABELS,
   OWNERSHIP_LABELS,
   STATUS_LABELS,
   type BookEntry,
-  type BookFormat,
   type BookOwnership,
   type BookSearchResult,
   type BookStatus,
@@ -23,7 +21,6 @@ interface BookFormModalProps {
   onSave: (book: BookEntry) => void;
 }
 
-const FORMATS: BookFormat[] = ['print', 'ebook', 'audio'];
 const STATUSES: BookStatus[] = ['want', 'reading', 'read'];
 const OWNERSHIP_OPTIONS: Array<{ value: BookOwnership | null; label: string }> = [
   { value: null, label: 'Library / None' },
@@ -64,7 +61,6 @@ export const BookFormModal: React.FC<BookFormModalProps> = ({
     initialBook?.page_count ? String(initialBook.page_count) : ''
   );
   const [coverUrl, setCoverUrl] = useState(initialBook?.cover_url ?? '');
-  const [format, setFormat] = useState<BookFormat>(initialBook?.format ?? 'print');
   const [status, setStatus] = useState<BookStatus>(initialBook?.status ?? 'want');
   const [rating, setRating] = useState<number | null>(initialBook?.rating ?? null);
   const [dateStarted, setDateStarted] = useState(initialBook?.date_started ?? '');
@@ -202,7 +198,6 @@ export const BookFormModal: React.FC<BookFormModalProps> = ({
       publish_year: parsedYear && Number.isFinite(parsedYear) ? parsedYear : null,
       page_count: parsedPages && Number.isFinite(parsedPages) && parsedPages > 0 ? parsedPages : null,
       cover_url: trimmedCover || null,
-      format,
       status,
       rating,
       date_started: dateStarted.trim() || null,
@@ -428,7 +423,7 @@ export const BookFormModal: React.FC<BookFormModalProps> = ({
               </div>
             </div>
 
-            {/* Status & Format */}
+            {/* Status & Copy Ownership */}
             <div className="bks-field-row-2">
               <div className="bks-field">
                 <span className="bks-field-label">Status</span>
@@ -447,36 +442,19 @@ export const BookFormModal: React.FC<BookFormModalProps> = ({
               </div>
 
               <div className="bks-field">
-                <span className="bks-field-label">Format</span>
+                <span className="bks-field-label">Copy Ownership</span>
                 <div className="bks-status-switcher">
-                  {FORMATS.map((fmt) => (
+                  {OWNERSHIP_OPTIONS.map((opt) => (
                     <button
-                      key={fmt}
+                      key={opt.value ?? 'none'}
                       type="button"
-                      className={`bks-seg-btn${format === fmt ? ' bks-seg-btn--active' : ''}`}
-                      onClick={() => setFormat(fmt)}
+                      className={`bks-seg-btn${ownership === opt.value ? ' bks-seg-btn--active' : ''}`}
+                      onClick={() => setOwnership(opt.value)}
                     >
-                      {FORMAT_LABELS[fmt]}
+                      {opt.label}
                     </button>
                   ))}
                 </div>
-              </div>
-            </div>
-
-            {/* Ownership */}
-            <div className="bks-field">
-              <span className="bks-field-label">Copy Ownership</span>
-              <div className="bks-status-switcher">
-                {OWNERSHIP_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value ?? 'none'}
-                    type="button"
-                    className={`bks-seg-btn${ownership === opt.value ? ' bks-seg-btn--active' : ''}`}
-                    onClick={() => setOwnership(opt.value)}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
               </div>
             </div>
 

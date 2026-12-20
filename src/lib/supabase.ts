@@ -1,5 +1,5 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
-import type { BookEntry, BookFormat, BookOwnership, BookSpineStyle, BookStatus } from '../types/book';
+import type { BookEntry, BookOwnership, BookSpineStyle, BookStatus } from '../types/book';
 
 const DEFAULT_SUPABASE_URL = 'https://oaqzbymmhusbhvscfcrp.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_Y8hY9if-e5PdwcmCKALzsQ_bzUpYVHp';
@@ -78,11 +78,6 @@ export function onCloudAuthChange(
   return () => subscription.unsubscribe();
 }
 
-function normalizeFormat(val: unknown): BookFormat {
-  if (val === 'ebook' || val === 'audio' || val === 'print') return val;
-  return 'print';
-}
-
 function normalizeStatus(val: unknown): BookStatus {
   if (val === 'want' || val === 'reading' || val === 'read') return val;
   return 'want';
@@ -129,7 +124,6 @@ function mapRowToBook(row: Record<string, any>): BookEntry {
     publish_year: typeof row.publish_year === 'number' ? row.publish_year : row.publish_year ? Number(row.publish_year) : null,
     page_count: typeof row.page_count === 'number' ? row.page_count : row.page_count ? Number(row.page_count) : null,
     cover_url: sanitizeCoverUrl(row.cover_url),
-    format: normalizeFormat(row.format),
     status: normalizeStatus(row.status),
     rating: row.rating !== null && row.rating !== undefined ? Number(row.rating) : null,
     date_started: row.date_started ? String(row.date_started) : null,
@@ -156,7 +150,6 @@ function mapBookToRow(book: BookEntry, userId: string): Record<string, unknown> 
     publish_year: book.publish_year ?? null,
     page_count: book.page_count ?? null,
     cover_url: sanitizeCoverUrl(book.cover_url),
-    format: book.format,
     status: book.status,
     rating: book.rating ?? null,
     date_started: book.date_started || null,

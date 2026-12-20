@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pencil, Star, Trash2, X } from 'lucide-react';
 import {
-  FORMAT_LABELS,
   OWNERSHIP_LABELS,
   STATUS_LABELS,
   type BookEntry,
@@ -120,17 +119,13 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
       <div className="bks-modal bks-modal--detail" onClick={(e) => e.stopPropagation()}>
         <header className="bks-modal-header">
           <div className="bks-modal-overline">
-            <span>{FORMAT_LABELS[book.format]}</span>
-            {book.publish_year && (
+            {book.publish_year && <span>{book.publish_year}</span>}
+            {book.publish_year && book.page_count && <span className="bks-dot">·</span>}
+            {book.page_count && <span>{book.page_count} pages</span>}
+            {book.ownership && (
               <>
-                <span className="bks-dot">·</span>
-                <span>{book.publish_year}</span>
-              </>
-            )}
-            {book.page_count && (
-              <>
-                <span className="bks-dot">·</span>
-                <span>{book.page_count} pages</span>
+                {(book.publish_year || book.page_count) && <span className="bks-dot">·</span>}
+                <span>{OWNERSHIP_LABELS[book.ownership]}</span>
               </>
             )}
           </div>
@@ -244,8 +239,10 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
                   <span className="bks-mono">{formatDisplayDate(book.date_finished)}</span>
                 </div>
                 <div className="bks-date-cell">
-                  <span className="bks-field-label">Format</span>
-                  <span className="bks-mono">{FORMAT_LABELS[book.format]}</span>
+                  <span className="bks-field-label">Copy</span>
+                  <span className="bks-mono">
+                    {book.ownership ? OWNERSHIP_LABELS[book.ownership] : 'Library'}
+                  </span>
                 </div>
               </div>
             </div>
