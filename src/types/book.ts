@@ -1,6 +1,26 @@
 export type BookFormat = 'print' | 'ebook' | 'audio';
 export type BookStatus = 'want' | 'reading' | 'read';
 
+export type SpineBandStyle =
+  | 'penguin-black'
+  | 'penguin-modern'
+  | 'penguin-classic'
+  | 'faber'
+  | 'fitzcarraldo'
+  | 'nyrb'
+  | 'vintage'
+  | 'new-directions'
+  | 'minimal';
+
+export interface BookSpineStyle {
+  bg: string;
+  text: string;
+  accent?: string;
+  font?: 'serif' | 'sans' | 'italic' | 'mono';
+  band?: SpineBandStyle;
+  imprint?: string;
+}
+
 export interface BookEntry {
   id: string;
   user_id: string;
@@ -18,6 +38,8 @@ export interface BookEntry {
   favorite: boolean;
   notes: string;
   quotes: string;
+  want_order?: number | null;
+  spine_style?: BookSpineStyle | null;
   created_at: string;
   updated_at: string;
 }

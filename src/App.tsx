@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Cloud,
   CloudOff,
+  Layers,
   LayoutGrid,
   List,
   Plus,
@@ -28,10 +29,12 @@ import {
   getCloudSession,
   isCloudConfigured,
   onCloudAuthChange,
+  upsertBookEntries,
   upsertBookEntry,
 } from './lib/supabase';
 import { BookCard } from './components/BookCard';
 import { BookIndexTable } from './components/BookIndexTable';
+import { BookStackView } from './components/BookStackView';
 import { BookDetailModal } from './components/BookDetailModal';
 import { BookFormModal } from './components/BookFormModal';
 import { AuthModal } from './components/AuthModal';
@@ -43,7 +46,7 @@ export interface BooksAppProps {
 
 type StatusFilter = 'all' | BookStatus;
 type FormatFilter = 'all' | BookFormat;
-type ViewMode = 'grid' | 'index';
+type ViewMode = 'grid' | 'index' | 'stack';
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -210,22 +213,102 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
       });
   }, [books, statusFilter, formatFilter, favoritesOnly, yearFilter, searchQuery]);
 
-  async function handleSaveBook(entry: BookEntry) {
+  const wantStackBooks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    return books
+      .filter((book) => {
+        if (book.status !== 'want') return false;
+        if (formatFilter !== 'all' && book.format !== formatFilter) return false;
+        if (favoritesOnly && !book.favorite) return false;
+        if (q) {
+          const haystack = [book.title, book.author, book.notes, book.quotes]
+            .join(' ')
+            .toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const orderA = a.want_order ?? Number.MAX_SAFE_INTEGER;
+        const orderB = b.want_order ?? Number.MAX_SAFE_INTEGER;
+        if (orderA !== orderB) return orderA - orderB;
+        const yearA = a.publish_year ?? -Infinity;
+        const yearB = b.publish_year ?? -Infinity;
+        if (yearA !== yearB) return yearB - yearA;
+        return a.title.localeCompare(b.title);
+      });
+  }, [books, formatFilter, favoritesOnly, searchQuery]);
+
+  async function handleReorderWantStack(orderedVisibleIds: string[]) {
     setSyncError(null);
-    setBooks((prev) => {
-      const exists = prev.some((b) => b.id === entry.id);
-      return exists ? prev.map((b) => (b.id === entry.id ? entry : b)) : [entry, ...prev];
+    const now = new Date().toISOString();
+
+    // Build full ordered list of all `want` books (visible reordered first, any hidden/filtered after)
+    const allWant = books
+      .filter((b) => b.status === 'want')
+      .sort((a, b) => (a.want_order ?? Number.MAX_SAFE_INTEGER) - (b.want_order ?? Number.MAX_SAFE_INTEGER));
+
+    const visibleSet = new Set(orderedVisibleIds);
+    const hiddenWantIds = allWant.filter((b) => !visibleSet.has(b.id)).map((b) => b.id);
+    const finalOrderIds = [...orderedVisibleIds, ...hiddenWantIds];
+
+    const orderMap = new Map<string, number>();
+    finalOrderIds.forEach((id, idx) => orderMap.set(id, idx));
+
+    const changedBooks: BookEntry[] = [];
+    const nextBooks = books.map((b) => {
+      if (b.status !== 'want') return b;
+      const nextOrder = orderMap.get(b.id);
+      if (nextOrder === undefined || b.want_order === nextOrder) return b;
+      const updated: BookEntry = {
+        ...b,
+        want_order: nextOrder,
+        updated_at: now,
+      };
+      changedBooks.push(updated);
+      return updated;
     });
 
-    if (viewingBook?.id === entry.id) {
-      setViewingBook(entry);
+    if (changedBooks.length === 0) return;
+
+    setBooks(nextBooks);
+    if (isAuthenticated) {
+      await saveCachedBooks(nextBooks);
+      const { error } = await upsertBookEntries(changedBooks);
+      if (error) setSyncError(`Sync warning: ${error}`);
+    }
+  }
+
+  async function handleSaveBook(entry: BookEntry) {
+    setSyncError(null);
+    const existing = books.find((b) => b.id === entry.id);
+    const coverChanged = existing && existing.cover_url !== entry.cover_url;
+    const normalizedEntry: BookEntry = {
+      ...entry,
+      spine_style: coverChanged ? null : entry.spine_style ?? existing?.spine_style ?? null,
+      want_order:
+        entry.want_order !== undefined
+          ? entry.want_order
+          : existing?.want_order ?? (entry.status === 'want' ? 0 : null),
+    };
+
+    setBooks((prev) => {
+      const exists = prev.some((b) => b.id === normalizedEntry.id);
+      return exists
+        ? prev.map((b) => (b.id === normalizedEntry.id ? normalizedEntry : b))
+        : [normalizedEntry, ...prev];
+    });
+
+    if (viewingBook?.id === normalizedEntry.id) {
+      setViewingBook(normalizedEntry);
     }
     setIsFormOpen(false);
     setEditingBook(null);
 
     if (isAuthenticated) {
-      await upsertCachedBook(entry);
-      const { error } = await upsertBookEntry(entry);
+      await upsertCachedBook(normalizedEntry);
+      const { error } = await upsertBookEntry(normalizedEntry);
       if (error) setSyncError(`Sync warning: ${error}`);
     }
   }
@@ -346,7 +429,12 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
                   key={tab.key}
                   type="button"
                   className={`bks-tab${statusFilter === tab.key ? ' bks-tab--active' : ''}`}
-                  onClick={() => setStatusFilter(tab.key)}
+                  onClick={() => {
+                    setStatusFilter(tab.key);
+                    if (tab.key !== 'want' && viewMode === 'stack') {
+                      setViewMode('grid');
+                    }
+                  }}
                 >
                   <span>{tab.label}</span>
                   <span className="bks-tab-count">{statusCounts[tab.key]}</span>
@@ -374,6 +462,19 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
               >
                 <List size={15} strokeWidth={1.75} />
                 <span className="bks-view-label">Index</span>
+              </button>
+              <button
+                type="button"
+                className={`bks-view-btn${viewMode === 'stack' ? ' bks-view-btn--active' : ''}`}
+                onClick={() => {
+                  setStatusFilter('want');
+                  setViewMode('stack');
+                }}
+                aria-label="Reading Stack"
+                title="Want to Read Stack"
+              >
+                <Layers size={15} strokeWidth={1.75} />
+                <span className="bks-view-label">Stack</span>
               </button>
             </div>
           </div>
@@ -496,6 +597,34 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
               </button>
             </div>
           </div>
+        ) : viewMode === 'stack' ? (
+          wantStackBooks.length === 0 ? (
+            <div className="bks-empty">
+              <h2 className="bks-empty-title">No books in your reading stack</h2>
+              <p className="bks-empty-sub">
+                {hasActiveFilters
+                  ? 'Try clearing a filter or broadening your search.'
+                  : 'Add books to Want to Read to plan your stack.'}
+              </p>
+              <div className="bks-empty-actions">
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    className="bks-btn bks-btn--outline"
+                    onClick={clearAllFilters}
+                  >
+                    Clear Filters
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <BookStackView
+              books={wantStackBooks}
+              onReorder={(ids) => void handleReorderWantStack(ids)}
+              onSelect={setViewingBook}
+            />
+          )
         ) : viewMode === 'grid' ? (
           <section className="bks-grid" aria-label="Book covers">
             {filteredBooks.map((book) => (

@@ -1,5 +1,5 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
-import type { BookEntry, BookFormat, BookStatus } from '../types/book';
+import type { BookEntry, BookFormat, BookSpineStyle, BookStatus } from '../types/book';
 
 const DEFAULT_SUPABASE_URL = 'https://oaqzbymmhusbhvscfcrp.supabase.co';
 const DEFAULT_SUPABASE_ANON_KEY = 'sb_publishable_Y8hY9if-e5PdwcmCKALzsQ_bzUpYVHp';
@@ -95,6 +95,23 @@ function sanitizeCoverUrl(url: string | null | undefined): string | null {
   return trimmed;
 }
 
+function normalizeSpineStyle(val: unknown): BookSpineStyle | null {
+  if (!val || typeof val !== 'object') return null;
+  const obj = val as Record<string, unknown>;
+  if (typeof obj.bg !== 'string' || typeof obj.text !== 'string') return null;
+  return {
+    bg: obj.bg,
+    text: obj.text,
+    accent: typeof obj.accent === 'string' ? obj.accent : undefined,
+    font:
+      obj.font === 'serif' || obj.font === 'sans' || obj.font === 'italic' || obj.font === 'mono'
+        ? obj.font
+        : 'serif',
+    band: typeof obj.band === 'string' ? (obj.band as BookSpineStyle['band']) : 'minimal',
+    imprint: typeof obj.imprint === 'string' ? obj.imprint : undefined,
+  };
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapRowToBook(row: Record<string, any>): BookEntry {
   return {
@@ -114,6 +131,9 @@ function mapRowToBook(row: Record<string, any>): BookEntry {
     favorite: !!row.favorite,
     notes: typeof row.notes === 'string' ? row.notes : '',
     quotes: typeof row.quotes === 'string' ? row.quotes : '',
+    want_order:
+      row.want_order !== null && row.want_order !== undefined ? Number(row.want_order) : null,
+    spine_style: normalizeSpineStyle(row.spine_style),
     created_at: row.created_at || new Date().toISOString(),
     updated_at: row.updated_at || new Date().toISOString(),
   };
@@ -137,6 +157,8 @@ function mapBookToRow(book: BookEntry, userId: string): Record<string, unknown> 
     favorite: !!book.favorite,
     notes: book.notes || '',
     quotes: book.quotes || '',
+    want_order: book.want_order ?? null,
+    spine_style: book.spine_style ?? null,
     created_at: book.created_at || new Date().toISOString(),
     updated_at: book.updated_at || new Date().toISOString(),
   };
@@ -180,6 +202,28 @@ export async function upsertBookEntry(book: BookEntry): Promise<{ error: string 
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn('Error saving book entry:', msg);
+    return { error: msg };
+  }
+}
+
+export async function upsertBookEntries(
+  books: BookEntry[]
+): Promise<{ error: string | null }> {
+  if (!supabase || books.length === 0) return { error: null };
+  const session = await getCloudSession();
+  if (!session?.user) return { error: null };
+
+  try {
+    const rows = books.map((b) => mapBookToRow(b, session.user.id));
+    const { error } = await supabase.from('book_entries').upsert(rows, { onConflict: 'id' });
+    if (error) {
+      console.warn('Failed to batch save book entries:', error.message);
+      return { error: error.message };
+    }
+    return { error: null };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn('Error batch saving book entries:', msg);
     return { error: msg };
   }
 }
