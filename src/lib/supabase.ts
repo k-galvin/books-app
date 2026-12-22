@@ -88,10 +88,18 @@ function normalizeOwnership(val: unknown): BookOwnership | null {
   return null;
 }
 
+const BOOK_PUB_RE = /^https:\/\/[^/]+\/storage\/v1\/object\/public\/(media-covers)\/([^?#]+)/i;
+const BOOK_SIGN_RE = /^https:\/\/[^/]+\/storage\/v1\/object\/sign\/(media-covers)\/([^?#]+)/i;
+
 function sanitizeCoverUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   const trimmed = url.trim();
   if (!trimmed || trimmed.startsWith('data:')) return null;
+  const m = trimmed.match(BOOK_SIGN_RE);
+  if (m) {
+    const origin = new URL(trimmed).origin;
+    return `${origin}/storage/v1/object/public/${m[1]}/${m[2]}`;
+  }
   return trimmed;
 }
 
@@ -159,7 +167,12 @@ function mapBookToRow(book: BookEntry, userId: string): Record<string, unknown> 
     notes: book.notes || '',
     quotes: book.quotes || '',
     want_order: book.want_order ?? null,
-    spine_style: book.spine_style ?? null,
+    spine_style: book.spine_style
+      ? {
+          ...book.spine_style,
+          image_url: sanitizeCoverUrl(book.spine_style.image_url) ?? undefined,
+        }
+      : null,
     created_at: book.created_at || new Date().toISOString(),
     updated_at: book.updated_at || new Date().toISOString(),
   };
@@ -180,7 +193,41 @@ export async function fetchBookEntries(): Promise<BookEntry[] | null> {
       console.warn('Failed to fetch book entries:', error.message);
       return null;
     }
-    return (data || []).map(mapRowToBook);
+    const books = (data || []).map(mapRowToBook);
+    const paths = new Set<string>();
+    for (const b of books) {
+      const cm = b.cover_url?.match(BOOK_PUB_RE);
+      if (cm) paths.add(decodeURIComponent(cm[2]));
+      const sm = b.spine_style?.image_url?.match(BOOK_PUB_RE);
+      if (sm) paths.add(decodeURIComponent(sm[2]));
+    }
+    if (paths.size > 0) {
+      const signedByPath = new Map<string, string>();
+      const allPaths = Array.from(paths);
+      for (let i = 0; i < allPaths.length; i += 100) {
+        const { data: signed } = await supabase.storage
+          .from('media-covers')
+          .createSignedUrls(allPaths.slice(i, i + 100), 3600);
+        if (Array.isArray(signed)) {
+          signed.forEach((s) => {
+            if (s.path && s.signedUrl) signedByPath.set(s.path, s.signedUrl);
+          });
+        }
+      }
+      for (const b of books) {
+        const cm = b.cover_url?.match(BOOK_PUB_RE);
+        if (cm) {
+          const s = signedByPath.get(decodeURIComponent(cm[2]));
+          if (s) b.cover_url = s;
+        }
+        const sm = b.spine_style?.image_url?.match(BOOK_PUB_RE);
+        if (sm && b.spine_style) {
+          const s = signedByPath.get(decodeURIComponent(sm[2]));
+          if (s) b.spine_style = { ...b.spine_style, image_url: s };
+        }
+      }
+    }
+    return books;
   } catch (err) {
     console.warn('Error fetching book entries:', err);
     return null;
@@ -274,6 +321,12 @@ export async function uploadBookCover(
       return { url: null, error: uploadError.message };
     }
 
+    const { data: signedData } = await supabase.storage
+      .from('media-covers')
+      .createSignedUrl(path, 3600);
+    if (signedData?.signedUrl) {
+      return { url: signedData.signedUrl, error: null };
+    }
     const { data } = supabase.storage.from('media-covers').getPublicUrl(path);
     if (!data?.publicUrl) {
       return { url: null, error: 'Could not resolve uploaded cover URL.' };

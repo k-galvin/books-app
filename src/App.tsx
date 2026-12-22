@@ -15,7 +15,6 @@ import {
   type BookOwnership,
   type BookStatus,
 } from './types/book';
-import { SAMPLE_BOOKS } from './data/sampleBooks';
 import {
   deleteCachedBook,
   getCachedBooks,
@@ -111,7 +110,7 @@ export const App: React.FC<BooksAppProps> = ({ embedded = false }) => {
       }
       setLoading(false);
     } else {
-      setBooks(SAMPLE_BOOKS);
+      setBooks([]);
       setLoading(false);
     }
   }, []);
